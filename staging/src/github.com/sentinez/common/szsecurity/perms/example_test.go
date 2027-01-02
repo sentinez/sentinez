@@ -22,7 +22,7 @@ import (
 )
 
 func ExampleAllow() {
-	sync := &typepb.XMethod{Service: true}
+	sync := &typepb.XMethod{Internal: true}
 
 	fmt.Println("service:", perms.Allow(sync, true))
 	fmt.Println("user:", perms.Allow(sync, false))

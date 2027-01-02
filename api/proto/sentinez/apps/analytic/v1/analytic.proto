@@ -314,9 +314,7 @@ service AnalyticService {
   // kind.
   rpc ListChartSources(ListChartSourcesRequest) returns (ListChartSourcesResponse) {
     option (google.api.http) = {get: "/analytic/chart/sources"};
-    option (sentinez.types.v1.x_method) = {
-      no_role: true
-    };
+    option (sentinez.types.v1.x_method) = {no_role: true};
   }
 
   // QueryChart computes the series of a chart over the events of
@@ -479,9 +477,7 @@ service AnalyticService {
   // GenerateRecaps stores the recaps of the last month missing among a page
   // of tenants. gRPC only: the cron calls it, the users never do.
   rpc GenerateRecaps(GenerateRecapsRequest) returns (GenerateRecapsResponse) {
-    option (sentinez.types.v1.x_method) = {
-      service: true
-    };
+    option (sentinez.types.v1.x_method) = {internal: true};
   }
 }
 

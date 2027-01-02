@@ -188,7 +188,7 @@ xây trên `sqlb.OpenWith`: dùng chung pool và tham gia được transaction c
 
 | Gói | Chức năng |
 |---|---|
-| `token` | `TokenGenerator(*typepb.Context)` ký JWT HS256 với secret = base64-decode(`SZ_SECRET_KEY`); claim `auth` = `Context.String()` (prototext), `exp`, `iat`, `iss` = `sentinez.iam`, `aud` = `sentinez.controlplane`. `BearerTokenVerifier` bỏ tiền tố `Bearer `, kiểm tra HMAC (chỉ HS256), hạn dùng (bắt buộc), issuer và audience, rồi parse lại `Context`. `ServiceTokenGenerator(name, ttl)` / `ServiceTokenVerifier` làm điều tương tự cho token service (có `Context.service`), với `SZ_SERVICE_KEY` và `iss` = `aud` = `sentinez.service`, nên không loại nào dùng thay được loại kia. IAM băm mật khẩu bằng bcrypt (`iam/v1/service/password.go`) |
+| `token` | `TokenGenerator(*typepb.Context)` ký JWT HS256 với secret = base64-decode(`SZ_SECRET_KEY`); claim `auth` = `Context.String()` (prototext), `exp`, `iat`, `iss` = `sentinez.iam`, `aud` = `sentinez.controlplane`. `BearerTokenVerifier` bỏ tiền tố `Bearer `, kiểm tra HMAC (chỉ HS256), hạn dùng (bắt buộc), issuer và audience, rồi parse lại `Context`. `ServiceTokenGenerator(name, ttl)` / `ServiceTokenVerifier` làm điều tương tự cho token service (có `Context.internal`), với `SZ_SERVICE_KEY` và `iss` = `aud` = `sentinez.service`, nên không loại nào dùng thay được loại kia. IAM băm mật khẩu bằng bcrypt (`iam/v1/service/password.go`) |
 | `headers` | `GetAuth(ctx)` trả người gọi mà interceptor `authz` đã xác thực, nếu không thì đọc và verify metadata `Authorization` (token user, nếu không thì token service) → `Auth{*typepb.Context}`; `Auth.Check(method)` gọi `perms.Allow` (lỗi `PermissionDenied`); `WithAuth(ctx, auth)`; `WithService(ctx, name)` biến người gọi in-process thành service `name`, ví dụ các job cron |
 | `authz` | `Unary()` / `Stream()`, cài cùng nhau bằng `ServerOptions()`: các interceptor từ chối mặc định (xem dưới); `Authorizer`: người gọi được làm gì trong các tenant; `Scoped`: giới hạn request list theo resource của người gọi |
 | `loginlimit` | `Limiter`: chặn một key sau N lần đăng nhập thất bại trong một cửa sổ; IAM dùng |
@@ -205,15 +205,15 @@ Phân quyền có hai lớp.
 gateway, và từ chối mặc định:
 
 - Mỗi RPC khai báo `option (sentinez.types.v1.x_method)`: `public: true`,
-  `service: true`, hoặc user nào được gọi (xem dưới); codegen sinh hàm
+  `internal: true`, hoặc user nào được gọi (xem dưới); codegen sinh hàm
   `Get<Service><Method>()`.
 - `public` không cần token (token hợp lệ vẫn được đọc). RPC khác, **kể cả
   RPC không có `x_method`**, cần token hợp lệ.
-- Sau đó `perms.Allow(method, service)` tách hai loại người gọi: service chỉ gọi
-  được các RPC đánh dấu `service`, user gọi các RPC còn lại.
+- Sau đó `perms.Allow(method, internal)` tách hai loại người gọi: service chỉ gọi
+  được các RPC đánh dấu `internal`, user gọi các RPC còn lại.
 - Các RPC public: `Login`, `CreateAccount`, các RPC passkey register/login
   và các RPC `Status`/`SayHello`.
-- Các RPC đánh dấu `service`: `Sync` của centraldata, `Notify` của comms,
+- Các RPC đánh dấu `internal`: `Sync` của centraldata, `Notify` của comms,
   `GenerateRecaps` của analytic, các RPC của shell và dataplane, và setting của
   edge. Trên kết nối có client certificate đã verify, tên trong token service
   phải trùng CN của certificate.
@@ -792,13 +792,13 @@ flowchart LR
   ghi (`rebuild resource` / `remove resource`); mọi edge log từng thay đổi
   của map, `written here as the leader` hoặc `synced from the leader <node>`
   (`SyncMap.Origin`).
-- **Tin cậy.** `Sync` chỉ mở cho service (`service: true`). Edge gọi qua mTLS
+- **Tin cậy.** `Sync` chỉ mở cho service (`internal: true`). Edge gọi qua mTLS
   (certificate của CA nội bộ, `hack/mkcert-internal.sh`) với token service
   (`szservicetoken -name <CN của certificate>`, ở
   `staging/src/github.com/sentinez/tools/cmd`) ký bằng
   `SZ_SERVICE_KEY`, chỉ centraldata giữ: edge giữ token, không giữ key.
   Tên trong token phải là CN của certificate của kết nối. Token service không
-  mở method nào không đánh dấu `service`, và token user không bao giờ mở được
+  mở method nào không đánh dấu `internal`, và token user không bao giờ mở được
   `Sync`.
 - **CA certificate** đi đúng như bảng lưu: pem và private key vẫn được seal
   bằng `SZ_DATA_KEY`, thứ centraldata không bao giờ đọc. Edge đặt chúng vào
@@ -1377,9 +1377,9 @@ nền tảng, là app thứ hai của `szapiserver`, trên cùng
 | `Server.Run(ctx)` | Đặt người gọi là service `cron` (`headers.WithService`), chạy các job song song đến khi ctx kết thúc: job theo interval chạy ngay rồi lặp mỗi interval (`cron.Start`), job theo schedule chỉ chạy đúng giờ của nó (`cron.StartSchedule`); chờ các lần chạy dở, rồi đóng conn |
 
 Job chỉ gọi control plane qua `cp`, với tư cách service `cron`, nên chỉ gọi
-được các method có `x_method` đánh dấu `service` (hiện là `Comms.Notify` và
+được các method có `x_method` đánh dấu `internal` (hiện là `Comms.Notify` và
 `Analytic.GenerateRecaps`); method khác trả `PermissionDenied`. Method đánh dấu
-`service` thì user không gọi được. Ví dụ, một job gửi thông báo cho một tenant mỗi
+`internal` thì user không gọi được. Ví dụ, một job gửi thông báo cho một tenant mỗi
 giờ:
 
 ```go

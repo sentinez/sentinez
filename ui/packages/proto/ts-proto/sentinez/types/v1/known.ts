@@ -675,10 +675,10 @@ export interface Context {
   /** user_id is empty for a service. */
   userId: string;
   /**
-   * service tells an internal service (eg the edge) calling another one; its
+   * internal tells an internal service (eg the edge) calling another one; its
    * tokens are signed with SZ_SERVICE_KEY, never with SZ_SECRET_KEY.
    */
-  service: boolean;
+  internal: boolean;
 }
 
 function createBaseEmpty(): Empty {
@@ -734,7 +734,7 @@ export const Empty: MessageFns<Empty> = {
 };
 
 function createBaseContext(): Context {
-  return { name: "", expireAt: undefined, userId: "", service: false };
+  return { name: "", expireAt: undefined, userId: "", internal: false };
 }
 
 export const Context: MessageFns<Context> = {
@@ -748,8 +748,8 @@ export const Context: MessageFns<Context> = {
     if (message.userId !== "") {
       writer.uint32(26).string(message.userId);
     }
-    if (message.service !== false) {
-      writer.uint32(40).bool(message.service);
+    if (message.internal !== false) {
+      writer.uint32(40).bool(message.internal);
     }
     return writer;
   },
@@ -796,7 +796,7 @@ export const Context: MessageFns<Context> = {
               break;
             }
 
-            message.service = reader.bool();
+            message.internal = reader.bool();
             continue;
           }
         }
@@ -824,7 +824,7 @@ export const Context: MessageFns<Context> = {
         : isSet(object.user_id)
         ? globalThis.String(object.user_id)
         : "",
-      service: isSet(object.service) ? globalThis.Boolean(object.service) : false,
+      internal: isSet(object.internal) ? globalThis.Boolean(object.internal) : false,
     };
   },
 
@@ -839,8 +839,8 @@ export const Context: MessageFns<Context> = {
     if (message.userId !== "") {
       obj.userId = message.userId;
     }
-    if (message.service !== false) {
-      obj.service = message.service;
+    if (message.internal !== false) {
+      obj.internal = message.internal;
     }
     return obj;
   },
@@ -853,7 +853,7 @@ export const Context: MessageFns<Context> = {
     message.name = object.name ?? "";
     message.expireAt = object.expireAt ?? undefined;
     message.userId = object.userId ?? "";
-    message.service = object.service ?? false;
+    message.internal = object.internal ?? false;
     return message;
   },
 };

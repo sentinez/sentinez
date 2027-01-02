@@ -36,7 +36,7 @@ type Auth struct {
 // PermissionDenied for a user when the method is for the internal services,
 // and for a service when it is not.
 func (a *Auth) Check(method *typepb.XMethod) error {
-	if err := perms.Allow(method, a.GetService()); err != nil {
+	if err := perms.Allow(method, a.GetInternal()); err != nil {
 		return szerror.StatusForbiddenF("%v", err)
 	}
 
@@ -63,8 +63,8 @@ func WithAuth(ctx context.Context, auth *Auth) context.Context {
 // the RPCs, which have no token, e.g. the cron jobs.
 func WithService(ctx context.Context, name string) context.Context {
 	return WithAuth(ctx, &Auth{Context: &typepb.Context{
-		Name:    name,
-		Service: true,
+		Name:     name,
+		Internal: true,
 	}})
 }
 

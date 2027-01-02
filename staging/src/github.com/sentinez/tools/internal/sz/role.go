@@ -60,7 +60,7 @@ func roleError(xmethod *typepb.XMethod) error {
 	extra := xmethod.GetPermission() != 0 || xmethod.GetFeature() != 0
 
 	switch {
-	case xmethod.GetPublic() || xmethod.GetService():
+	case xmethod.GetPublic() || xmethod.GetInternal():
 		if hasRoles || extra || xmethod.GetNoRole() {
 			return errUnreachable
 		}

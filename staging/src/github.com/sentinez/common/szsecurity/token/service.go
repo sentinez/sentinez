@@ -44,8 +44,8 @@ func ServiceTokenGenerator(name string, ttl time.Duration) (string, error) {
 	}
 
 	payload := &typepb.Context{
-		Name:    name,
-		Service: true,
+		Name:     name,
+		Internal: true,
 	}
 
 	return signToken(key, payload, time.Now().Add(ttl),
@@ -62,7 +62,7 @@ func ServiceTokenVerifier(bearerToken string) (*typepb.Context, bool) {
 
 	ctx, ok := verifyToken(bearerToken, key, _serviceIssuer,
 		_serviceAudience)
-	if !ok || !ctx.GetService() {
+	if !ok || !ctx.GetInternal() {
 		return nil, false
 	}
 

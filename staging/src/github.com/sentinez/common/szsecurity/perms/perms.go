@@ -22,14 +22,14 @@ import (
 )
 
 // Allow checks that a caller of its kind may call the method: an internal
-// service only those marked service, a user any other one. A public method is
+// service only those marked internal, a user any other one. A public method is
 // open to both.
-func Allow(method *typepb.XMethod, service bool) error {
-	if method.GetPublic() || method.GetService() == service {
+func Allow(method *typepb.XMethod, internal bool) error {
+	if method.GetPublic() || method.GetInternal() == internal {
 		return nil
 	}
 
-	if service {
+	if internal {
 		return errUserMethod
 	}
 

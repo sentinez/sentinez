@@ -372,9 +372,10 @@ type XMethod struct {
 	// no_role lets any signed-in user call the method, member of a tenant or
 	// not.
 	NoRole bool `protobuf:"varint,9,opt,name=no_role,json=noRole,proto3" json:"no_role,omitempty"`
-	// service leaves the method to the internal services: no user may call
-	// it, and a service may call no other one but the public ones.
-	Service       bool `protobuf:"varint,10,opt,name=service,proto3" json:"service,omitempty"`
+	// internal leaves the method to the internal services (eg the edge): no
+	// user may call it, and a service may call no other one but the public
+	// ones.
+	Internal      bool `protobuf:"varint,10,opt,name=internal,proto3" json:"internal,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -458,9 +459,9 @@ func (x *XMethod) GetNoRole() bool {
 	return false
 }
 
-func (x *XMethod) GetService() bool {
+func (x *XMethod) GetInternal() bool {
 	if x != nil {
-		return x.Service
+		return x.Internal
 	}
 	return false
 }
@@ -546,7 +547,7 @@ const file_sentinez_types_v1_options_proto_rawDesc = "" +
 	"\x06XAudit\x12\x1b\n" +
 	"\ttenant_id\x18\x01 \x01(\bR\btenantId\x12\x1f\n" +
 	"\vresource_id\x18\x02 \x01(\bR\n" +
-	"resourceId\"\xb4\x02\n" +
+	"resourceId\"\xb6\x02\n" +
 	"\aXMethod\x12\x16\n" +
 	"\x06public\x18\x03 \x01(\bR\x06public\x12\x14\n" +
 	"\x05audit\x18\x04 \x01(\bR\x05audit\x12$\n" +
@@ -556,9 +557,9 @@ const file_sentinez_types_v1_options_proto_rawDesc = "" +
 	"permission\x12-\n" +
 	"\x05roles\x18\a \x03(\x0e2\x17.sentinez.types.v1.RoleR\x05roles\x124\n" +
 	"\afeature\x18\b \x01(\x0e2\x1a.sentinez.types.v1.FeatureR\afeature\x12\x17\n" +
-	"\ano_role\x18\t \x01(\bR\x06noRole\x12\x18\n" +
-	"\aservice\x18\n" +
-	" \x01(\bR\aservice*x\n" +
+	"\ano_role\x18\t \x01(\bR\x06noRole\x12\x1a\n" +
+	"\binternal\x18\n" +
+	" \x01(\bR\binternal*x\n" +
 	"\vColumnCodec\x12\x1c\n" +
 	"\x18COLUMN_CODEC_UNSPECIFIED\x10\x00\x12\x16\n" +
 	"\x12COLUMN_CODEC_PROTO\x10\x01\x12\x1a\n" +

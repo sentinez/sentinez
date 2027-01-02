@@ -191,7 +191,7 @@ of `the platform`. It needs TimescaleDB (`SZ_POSTGRES_URI` on the
 
 | Package | Purpose |
 |---|---|
-| `token` | `TokenGenerator(*typepb.Context)` signs an HS256 JWT with secret = base64-decode(`SZ_SECRET_KEY`); claim `auth` = `Context.String()` (prototext), `exp`, `iat`, `iss` = `sentinez.iam`, `aud` = `sentinez.controlplane`. `BearerTokenVerifier` strips the `Bearer ` prefix and verifies the HMAC (HS256 only), the expiry (required), the issuer and the audience, then parses the `Context` back. `ServiceTokenGenerator(name, ttl)` / `ServiceTokenVerifier` do the same for the service tokens (`Context.service` set), with `SZ_SERVICE_KEY` and `iss` = `aud` = `sentinez.service`, so neither kind passes for the other. IAM hashes the passwords with bcrypt (`iam/v1/service/password.go`) |
+| `token` | `TokenGenerator(*typepb.Context)` signs an HS256 JWT with secret = base64-decode(`SZ_SECRET_KEY`); claim `auth` = `Context.String()` (prototext), `exp`, `iat`, `iss` = `sentinez.iam`, `aud` = `sentinez.controlplane`. `BearerTokenVerifier` strips the `Bearer ` prefix and verifies the HMAC (HS256 only), the expiry (required), the issuer and the audience, then parses the `Context` back. `ServiceTokenGenerator(name, ttl)` / `ServiceTokenVerifier` do the same for the service tokens (`Context.internal` set), with `SZ_SERVICE_KEY` and `iss` = `aud` = `sentinez.service`, so neither kind passes for the other. IAM hashes the passwords with bcrypt (`iam/v1/service/password.go`) |
 | `headers` | `GetAuth(ctx)` returns the caller the `authz` interceptor verified, else reads and verifies the `Authorization` metadata (a user token, else a service token) → `Auth{*typepb.Context}`; `Auth.Check(method)` calls `perms.Allow` (fails with `PermissionDenied`); `WithAuth(ctx, auth)`; `WithService(ctx, name)` makes an in-process caller the service `name`, e.g. the cron jobs |
 | `authz` | `Unary()` / `Stream()`, installed together by `ServerOptions()`: the deny-by-default interceptors (see below); `Authorizer`: what a caller may do in the tenants; `Scoped`: limits a list request to the resources of the caller |
 | `loginlimit` | `Limiter`: blocks a key after N failed sign-ins in a window; used by IAM |
@@ -209,15 +209,15 @@ opens) are installed on every control-plane gRPC server by
 conns, and deny by default:
 
 - Each RPC declares `option (sentinez.types.v1.x_method)`: `public: true`,
-  `service: true`, or which users may call it (below); codegen produces
+  `internal: true`, or which users may call it (below); codegen produces
   `Get<Service><Method>()`.
 - `public` needs no token (a valid one is still read). Any other RPC,
   **including one with no `x_method`**, needs a valid token.
-- `perms.Allow(method, service)` then keeps the two kinds of callers apart: a
-  service calls only the RPCs marked `service`, a user all the others.
+- `perms.Allow(method, internal)` then keeps the two kinds of callers apart: a
+  service calls only the RPCs marked `internal`, a user all the others.
 - The public RPCs are `Login`, `CreateAccount`, the passkey register/login
   RPCs and the `Status`/`SayHello` ones.
-- The RPCs marked `service` are centraldata's `Sync`, comms's `Notify`,
+- The RPCs marked `internal` are centraldata's `Sync`, comms's `Notify`,
   analytic's `GenerateRecaps`, those of the shell and the dataplane, and the
   settings of an edge. On a connection with a verified client certificate, the
   name in a service token must be the CN of the certificate.
@@ -811,13 +811,13 @@ flowchart LR
   writes (`rebuild resource` / `remove resource`); every edge logs each
   change of the map, `written here as the leader` or `synced from the
   leader <node>` (`SyncMap.Origin`).
-- **Trust.** `Sync` is open to services only (`service: true`). The edge calls it
+- **Trust.** `Sync` is open to services only (`internal: true`). The edge calls it
   over mTLS (certificates of an internal CA, `hack/mkcert-internal.sh`) with a
   service token (`szservicetoken -name <CN of its certificate>`, in
   `staging/src/github.com/sentinez/tools/cmd`) signed with `SZ_SERVICE_KEY`,
   which only centraldata holds: the edge holds the token, not the key. The
   token's name must be the CN of the certificate of the connection. A service
-  token opens no method that is not marked `service`, and a user token never
+  token opens no method that is not marked `internal`, and a user token never
   opens `Sync`.
 - **CA certificates** travel as the table holds them: the pem and the private
   key stay sealed with `SZ_DATA_KEY`, which centraldata never reads. The
@@ -1418,9 +1418,9 @@ platform, as a second app of `szapiserver` on the same
 | `Server.Run(ctx)` | Sets the caller to the service `cron` (`headers.WithService`), runs the jobs, concurrently, until ctx is done: one on an interval at once, then every interval (`cron.Start`), one on a schedule at its times only (`cron.StartSchedule`); waits for the runs in flight, then closes the conn |
 
 A job calls the control plane only through `cp`, as the service `cron`, so
-only the methods whose `x_method` is marked `service` (today `Comms.Notify` and
+only the methods whose `x_method` is marked `internal` (today `Comms.Notify` and
 `Analytic.GenerateRecaps`); the others answer `PermissionDenied`. A method marked
-`service` is closed to the users. Example, a job that notifies a tenant every
+`internal` is closed to the users. Example, a job that notifies a tenant every
 hour:
 
 ```go

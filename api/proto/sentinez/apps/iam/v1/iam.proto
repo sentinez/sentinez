@@ -93,9 +93,7 @@ service IdentityAccessManagementService {
   rpc Status(StatusRequest) returns (StatusResponse) {
     option (google.api.http) = {get: "/iam/status"};
 
-    option (sentinez.types.v1.x_method) = {
-      no_role: true
-    };
+    option (sentinez.types.v1.x_method) = {no_role: true};
   }
 
   rpc CreateAccount(CreateAccountRequest) returns (CreateAccountResponse) {
@@ -183,9 +181,7 @@ service IdentityAccessManagementService {
   rpc PasskeyLinkChallenge(PasskeyLinkChallengeRequest) returns (PasskeyLinkChallengeResponse) {
     option (google.api.http) = {get: "/iam/passkey/link/challenge"};
 
-    option (sentinez.types.v1.x_method) = {
-      no_role: true
-    };
+    option (sentinez.types.v1.x_method) = {no_role: true};
   }
 
   rpc PasskeyLoginChallenge(PasskeyLoginChallengeRequest) returns (PasskeyLoginChallengeResponse) {

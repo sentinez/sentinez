@@ -153,10 +153,11 @@ export interface XMethod {
    */
   noRole: boolean;
   /**
-   * service leaves the method to the internal services: no user may call
-   * it, and a service may call no other one but the public ones.
+   * internal leaves the method to the internal services (eg the edge): no
+   * user may call it, and a service may call no other one but the public
+   * ones.
    */
-  service: boolean;
+  internal: boolean;
 }
 
 function createBaseXMeta(): XMeta {
@@ -598,7 +599,7 @@ function createBaseXMethod(): XMethod {
     roles: [],
     feature: 0,
     noRole: false,
-    service: false,
+    internal: false,
   };
 }
 
@@ -627,8 +628,8 @@ export const XMethod: MessageFns<XMethod> = {
     if (message.noRole !== false) {
       writer.uint32(72).bool(message.noRole);
     }
-    if (message.service !== false) {
-      writer.uint32(80).bool(message.service);
+    if (message.internal !== false) {
+      writer.uint32(80).bool(message.internal);
     }
     return writer;
   },
@@ -717,7 +718,7 @@ export const XMethod: MessageFns<XMethod> = {
               break;
             }
 
-            message.service = reader.bool();
+            message.internal = reader.bool();
             continue;
           }
         }
@@ -749,7 +750,7 @@ export const XMethod: MessageFns<XMethod> = {
         : isSet(object.no_role)
         ? globalThis.Boolean(object.no_role)
         : false,
-      service: isSet(object.service) ? globalThis.Boolean(object.service) : false,
+      internal: isSet(object.internal) ? globalThis.Boolean(object.internal) : false,
     };
   },
 
@@ -776,8 +777,8 @@ export const XMethod: MessageFns<XMethod> = {
     if (message.noRole !== false) {
       obj.noRole = message.noRole;
     }
-    if (message.service !== false) {
-      obj.service = message.service;
+    if (message.internal !== false) {
+      obj.internal = message.internal;
     }
     return obj;
   },
@@ -794,7 +795,7 @@ export const XMethod: MessageFns<XMethod> = {
     message.roles = object.roles?.map((e) => e) || [];
     message.feature = object.feature ?? 0;
     message.noRole = object.noRole ?? false;
-    message.service = object.service ?? false;
+    message.internal = object.internal ?? false;
     return message;
   },
 };

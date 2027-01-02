@@ -28,9 +28,9 @@ message Context {
   google.protobuf.Timestamp expire_at = 2;
   // user_id is empty for a service.
   string user_id = 3;
-  // service tells an internal service (eg the edge) calling another one; its
+  // internal tells an internal service (eg the edge) calling another one; its
   // tokens are signed with SZ_SERVICE_KEY, never with SZ_SECRET_KEY.
-  bool service = 5;
+  bool internal = 5;
 }
 
 // Role what a member is in its tenant. The roles rank SUPER_ADMIN > ADMIN >

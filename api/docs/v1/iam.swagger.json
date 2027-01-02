@@ -567,9 +567,9 @@
           "type": "string",
           "description": "user_id is empty for a service."
         },
-        "service": {
+        "internal": {
           "type": "boolean",
-          "description": "service tells an internal service (eg the edge) calling another one; its\ntokens are signed with SZ_SERVICE_KEY, never with SZ_SECRET_KEY."
+          "description": "internal tells an internal service (eg the edge) calling another one; its\ntokens are signed with SZ_SERVICE_KEY, never with SZ_SECRET_KEY."
         }
       },
       "description": "Context the caller a token is of: a user, or an internal service."

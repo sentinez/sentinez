@@ -43,7 +43,7 @@ func TestRoleErrorValid(t *testing.T) {
 		give *typepb.XMethod
 	}{
 		{"public", &typepb.XMethod{Public: true}},
-		{"service", &typepb.XMethod{Service: true}},
+		{"internal", &typepb.XMethod{Internal: true}},
 		{"no role", &typepb.XMethod{NoRole: true}},
 		{"every role reads", &typepb.XMethod{
 			Permission: _read, Roles: _ranked, Feature: _rule}},
@@ -72,7 +72,7 @@ func TestRoleErrorInvalid(t *testing.T) {
 			errRoleless},
 		{"public with roles", &typepb.XMethod{Public: true, Roles: top},
 			errUnreachable},
-		{"service with roles", &typepb.XMethod{Service: true, Roles: top},
+		{"internal with roles", &typepb.XMethod{Internal: true, Roles: top},
 			errUnreachable},
 		{"feature without roles", &typepb.XMethod{
 			NoRole: true, Feature: _rule}, errStray},

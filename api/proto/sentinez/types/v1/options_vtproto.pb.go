@@ -289,9 +289,9 @@ func (m *XMethod) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 		i -= len(m.unknownFields)
 		copy(dAtA[i:], m.unknownFields)
 	}
-	if m.Service {
+	if m.Internal {
 		i--
-		if m.Service {
+		if m.Internal {
 			dAtA[i] = 1
 		} else {
 			dAtA[i] = 0
@@ -483,7 +483,7 @@ func (m *XMethod) SizeVT() (n int) {
 	if m.NoRole {
 		n += 2
 	}
-	if m.Service {
+	if m.Internal {
 		n += 2
 	}
 	n += len(m.unknownFields)
@@ -1191,7 +1191,7 @@ func (m *XMethod) UnmarshalVT(dAtA []byte) error {
 			m.NoRole = bool(v != 0)
 		case 10:
 			if wireType != 0 {
-				return fmt.Errorf("proto: wrong wireType = %d for field Service", wireType)
+				return fmt.Errorf("proto: wrong wireType = %d for field Internal", wireType)
 			}
 			var v int
 			for shift := uint(0); ; shift += 7 {
@@ -1208,7 +1208,7 @@ func (m *XMethod) UnmarshalVT(dAtA []byte) error {
 					break
 				}
 			}
-			m.Service = bool(v != 0)
+			m.Internal = bool(v != 0)
 		default:
 			iNdEx = preIndex
 			skippy, err := protohelpers.Skip(dAtA[iNdEx:])

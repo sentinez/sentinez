@@ -46,7 +46,7 @@ func TestServiceTokenRoundTrip(t *testing.T) {
 
 	require.True(t, ok)
 	assert.Equal(t, "edge-1", got.GetName())
-	assert.True(t, got.GetService())
+	assert.True(t, got.GetInternal())
 }
 
 func TestServiceTokenExpired(t *testing.T) {

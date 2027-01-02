@@ -33,24 +33,24 @@ func GetSentinezEdgeServiceStatus() *v1.XMethod {
 
 func GetSentinezEdgeServiceListSettings() *v1.XMethod {
 	return &v1.XMethod{
-		Service: true,
+		Internal: true,
 	}
 }
 
 func GetSentinezEdgeServiceGetSetting() *v1.XMethod {
 	return &v1.XMethod{
-		Service: true,
+		Internal: true,
 	}
 }
 
 func GetSentinezEdgeServicePutSetting() *v1.XMethod {
 	return &v1.XMethod{
-		Service: true,
+		Internal: true,
 	}
 }
 
 func GetSentinezEdgeServiceDeleteSetting() *v1.XMethod {
 	return &v1.XMethod{
-		Service: true,
+		Internal: true,
 	}
 }

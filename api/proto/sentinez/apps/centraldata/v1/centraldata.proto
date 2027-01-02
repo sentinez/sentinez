@@ -35,9 +35,7 @@ service CentralDataService {
   // Sync streams the rows of the synced tables, then a Snapshot marking
   // the end of the stream; the changes after it come on the Olric channel.
   rpc Sync(SyncRequest) returns (stream SyncResponse) {
-    option (sentinez.types.v1.x_method) = {
-      service: true
-    };
+    option (sentinez.types.v1.x_method) = {internal: true};
   }
 }
 

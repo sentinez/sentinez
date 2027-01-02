@@ -676,9 +676,9 @@ type Context struct {
 	ExpireAt *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=expire_at,json=expireAt,proto3" json:"expire_at,omitempty"`
 	// user_id is empty for a service.
 	UserId string `protobuf:"bytes,3,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
-	// service tells an internal service (eg the edge) calling another one; its
+	// internal tells an internal service (eg the edge) calling another one; its
 	// tokens are signed with SZ_SERVICE_KEY, never with SZ_SECRET_KEY.
-	Service       bool `protobuf:"varint,5,opt,name=service,proto3" json:"service,omitempty"`
+	Internal      bool `protobuf:"varint,5,opt,name=internal,proto3" json:"internal,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -734,9 +734,9 @@ func (x *Context) GetUserId() string {
 	return ""
 }
 
-func (x *Context) GetService() bool {
+func (x *Context) GetInternal() bool {
 	if x != nil {
-		return x.Service
+		return x.Internal
 	}
 	return false
 }
@@ -746,12 +746,12 @@ var File_sentinez_types_v1_known_proto protoreflect.FileDescriptor
 const file_sentinez_types_v1_known_proto_rawDesc = "" +
 	"\n" +
 	"\x1dsentinez/types/v1/known.proto\x12\x11sentinez.types.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"\a\n" +
-	"\x05Empty\"\x89\x01\n" +
+	"\x05Empty\"\x8b\x01\n" +
 	"\aContext\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x127\n" +
 	"\texpire_at\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\bexpireAt\x12\x17\n" +
-	"\auser_id\x18\x03 \x01(\tR\x06userId\x12\x18\n" +
-	"\aservice\x18\x05 \x01(\bR\aservice*\x8a\x01\n" +
+	"\auser_id\x18\x03 \x01(\tR\x06userId\x12\x1a\n" +
+	"\binternal\x18\x05 \x01(\bR\binternal*\x8a\x01\n" +
 	"\x04Role\x12\x14\n" +
 	"\x10ROLE_UNSPECIFIED\x10\x00\x12\x14\n" +
 	"\x10ROLE_SUPER_ADMIN\x10\x01\x12\x0e\n" +

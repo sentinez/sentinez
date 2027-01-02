@@ -91,9 +91,7 @@ service CommsService {
   // it to the open streams of that tenant. gRPC only: the services notify, the users
   // never do.
   rpc Notify(NotifyRequest) returns (NotifyResponse) {
-    option (sentinez.types.v1.x_method) = {
-      service: true
-    };
+    option (sentinez.types.v1.x_method) = {internal: true};
   }
 
   // ListNotifications lists the stored notifications of the tenants of the

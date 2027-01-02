@@ -97,10 +97,10 @@ func TestStream_ServiceToken(t *testing.T) {
 	auth, err := headers.GetAuth(seen)
 	require.NoError(t, err)
 	assert.Equal(t, "edge-1", auth.GetName())
-	assert.True(t, auth.GetService())
+	assert.True(t, auth.GetInternal())
 }
 
-// A service token opens only the methods marked service.
+// A service token opens only the methods marked internal.
 func TestUnary_ServiceTokenDenied(t *testing.T) {
 	token := serviceTokenOf(t)
 

@@ -261,7 +261,7 @@ maps are not pinned, so its methods only work in the dataplane process:
 starts the reporter, then serves gRPC. `Stop` ends the calls, reports the last
 period, flushes Kafka, then detaches the programs.
 
-Every call but `Status` is open to services only (`service: true`), with a
+Every call but `Status` is open to services only (`internal: true`), with a
 service token the dataplane checks with `SZ_SERVICE_KEY`. The edge sends its own
 with `TrackConnections`. `BlockIP`, `UnblockIP` and `ListBlockedIPs` take the one
 named `operator` (`szservicetoken -name operator`) and refuse the token of an

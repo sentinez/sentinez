@@ -53,7 +53,7 @@ func GetCommsServiceServerStreamNotification() *v1.XMethod {
 
 func GetCommsServiceNotify() *v1.XMethod {
 	return &v1.XMethod{
-		Service: true,
+		Internal: true,
 	}
 }
 

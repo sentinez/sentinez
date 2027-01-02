@@ -258,7 +258,7 @@ các method chỉ dùng được trong tiến trình dataplane:
 reporter, rồi phục vụ gRPC. `Stop` kết thúc các cuộc gọi, báo cáo chu kỳ cuối,
 đẩy hết event sang Kafka, rồi gỡ chương trình.
 
-Trừ `Status`, mọi lệnh gọi chỉ mở cho service (`service: true`), với token
+Trừ `Status`, mọi lệnh gọi chỉ mở cho service (`internal: true`), với token
 service mà dataplane kiểm tra bằng `SZ_SERVICE_KEY`. Edge gửi token của nó trong
 `TrackConnections`. `BlockIP`, `UnblockIP` và `ListBlockedIPs` chỉ nhận token tên
 `operator` (`szservicetoken -name operator`) và từ chối token của edge, vì edge

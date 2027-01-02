@@ -111,7 +111,7 @@ It creates `<file>_sz.pb.go` next to the other generated files (e.g. `api/proto/
 
 ### 5. Method Metadata Accessors
 For methods annotated with `(sentinez.types.v1.x_method)`, the plugin generates a function returning the method metadata.
-A method says who may call it: `public: true`, `service: true` (the internal services), or, for the users, `permission` with `roles`, or `no_role: true`; the generation fails otherwise (`CheckRoles`). Only the fields that are set are emitted. The authorization interceptor and the services use these getters, e.g. `authz.WithMethod(ctx, iampb.GetIdentityAccessManagementServiceListUsers())`.
+A method says who may call it: `public: true`, `internal: true` (the internal services), or, for the users, `permission` with `roles`, or `no_role: true`; the generation fails otherwise (`CheckRoles`). Only the fields that are set are emitted. The authorization interceptor and the services use these getters, e.g. `authz.WithMethod(ctx, iampb.GetIdentityAccessManagementServiceListUsers())`.
 
 **Format:** `Get<GoServiceName><MethodName>` (`GoServiceName` is the generated Go name of the proto service, e.g. `GreeterService`)
 

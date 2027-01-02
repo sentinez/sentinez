@@ -404,6 +404,6 @@ func GetAnalyticServiceGetYearRecap() *v1.XMethod {
 
 func GetAnalyticServiceGenerateRecaps() *v1.XMethod {
 	return &v1.XMethod{
-		Service: true,
+		Internal: true,
 	}
 }

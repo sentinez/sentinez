@@ -289,8 +289,8 @@ func writeMethodRequirementGetter(g *protogen.GeneratedFile, service *protogen.S
 		g.P("\t\tAuditNoOwner: true,")
 	}
 
-	if xmethod.Service {
-		g.P("\t\tService: true,")
+	if xmethod.Internal {
+		g.P("\t\tInternal: true,")
 	}
 
 	writeGrants(g, xmethod)

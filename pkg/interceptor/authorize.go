@@ -35,7 +35,7 @@ import (
 // Authorize returns a server interceptor that denies a call by default:
 //   - a method marked public is open, and sees the caller when it sent a
 //     valid token;
-//   - a method marked service needs the token of an internal service;
+//   - a method marked internal needs the token of an internal service;
 //   - any other method, including one without an x_method option, needs the
 //     token of a user, and a membership of it, read from roles, that
 //     x_method grants the method. Its tenant is checked by the service,
@@ -100,7 +100,7 @@ func authorizeCall(ctx context.Context, fullMethod string,
 func authorizeRole(ctx context.Context, auth *headers.Auth,
 	method *typepb.XMethod, roles RoleChecker) (context.Context, error) {
 
-	if auth.GetService() || method.GetNoRole() {
+	if auth.GetInternal() || method.GetNoRole() {
 		return authz.WithMethod(ctx, method), nil
 	}
 
@@ -210,7 +210,7 @@ func LocalOptions(roles RoleChecker) []grpcgateway.LocalOption {
 // skipped on a connection without a client certificate (plaintext).
 func bindCertificate(ctx context.Context) error {
 	auth, err := headers.GetAuth(ctx)
-	if err != nil || !auth.GetService() {
+	if err != nil || !auth.GetInternal() {
 		return nil
 	}
 

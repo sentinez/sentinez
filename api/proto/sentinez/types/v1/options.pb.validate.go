@@ -340,7 +340,7 @@ func (m *XMethod) Validate() error {
 
 	// no validation rules for NoRole
 
-	// no validation rules for Service
+	// no validation rules for Internal
 
 	return nil
 }

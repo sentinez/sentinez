@@ -115,7 +115,8 @@ message XMethod {
   // no_role lets any signed-in user call the method, member of a tenant or
   // not.
   bool no_role = 9;
-  // service leaves the method to the internal services: no user may call
-  // it, and a service may call no other one but the public ones.
-  bool service = 10;
+  // internal leaves the method to the internal services (eg the edge): no
+  // user may call it, and a service may call no other one but the public
+  // ones.
+  bool internal = 10;
 }

@@ -16,7 +16,7 @@
 // interval or schedule, until the context of Run is done, with the RPC
 // clients of the control plane to call, over an in-process conn authorized
 // as on the network. A job calls as the cron service (see Name), so only the
-// methods whose x_method is marked service, e.g. Comms.Notify; the others
+// methods whose x_method is marked internal, e.g. Comms.Notify; the others
 // answer PermissionDenied.
 package cron
 

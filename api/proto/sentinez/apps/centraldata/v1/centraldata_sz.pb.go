@@ -33,6 +33,6 @@ func GetCentralDataServiceStatus() *v1.XMethod {
 
 func GetCentralDataServiceSync() *v1.XMethod {
 	return &v1.XMethod{
-		Service: true,
+		Internal: true,
 	}
 }

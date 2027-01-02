@@ -39,18 +39,14 @@ service SentinezEdgeService {
   // ListSettings lists the settings the edge knows, one per resource and
   // source, by namespace.
   rpc ListSettings(ListSettingsRequest) returns (ListSettingsResponse) {
-    option (sentinez.types.v1.x_method) = {
-      service: true
-    };
+    option (sentinez.types.v1.x_method) = {internal: true};
   }
 
   // GetSetting returns the setting of a resource of the higher source: of
   // centraldata, else of szctl, else of proxy.yaml. Its certificates are
   // left out.
   rpc GetSetting(GetSettingRequest) returns (GetSettingResponse) {
-    option (sentinez.types.v1.x_method) = {
-      service: true
-    };
+    option (sentinez.types.v1.x_method) = {internal: true};
   }
 
   // PutSetting stores the setting of a resource, which every edge then
@@ -60,17 +56,13 @@ service SentinezEdgeService {
   // resource holds its namespace or domain, and ABORTED when
   // expected_revision is not the stored one.
   rpc PutSetting(PutSettingRequest) returns (PutSettingResponse) {
-    option (sentinez.types.v1.x_method) = {
-      service: true
-    };
+    option (sentinez.types.v1.x_method) = {internal: true};
   }
 
   // DeleteSetting deletes a setting PutSetting stored: the namespace goes
   // back to the setting of proxy.yaml, if any.
   rpc DeleteSetting(DeleteSettingRequest) returns (DeleteSettingResponse) {
-    option (sentinez.types.v1.x_method) = {
-      service: true
-    };
+    option (sentinez.types.v1.x_method) = {internal: true};
   }
 }
 

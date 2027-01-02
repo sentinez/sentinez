@@ -270,6 +270,6 @@ func GetExampleServiceDelete() *v1.XMethod {
 
 func GetExampleServiceSync() *v1.XMethod {
 	return &v1.XMethod{
-		Service: true,
+		Internal: true,
 	}
 }

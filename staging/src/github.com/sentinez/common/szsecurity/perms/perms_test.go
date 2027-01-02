@@ -25,15 +25,15 @@ import (
 func TestAllow(t *testing.T) {
 	var (
 		user    = &typepb.XMethod{}
-		service = &typepb.XMethod{Service: true}
+		service = &typepb.XMethod{Internal: true}
 		public  = &typepb.XMethod{Public: true}
 	)
 
 	tests := []struct {
-		name        string
-		giveMethod  *typepb.XMethod
-		giveService bool
-		wantErr     error
+		name         string
+		giveMethod   *typepb.XMethod
+		giveInternal bool
+		wantErr      error
 	}{
 		{"user", user, false, nil},
 		{"user, no option", nil, false, nil},
@@ -48,7 +48,7 @@ func TestAllow(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			assert.ErrorIs(t,
-				Allow(tt.giveMethod, tt.giveService), tt.wantErr)
+				Allow(tt.giveMethod, tt.giveInternal), tt.wantErr)
 		})
 	}
 }
