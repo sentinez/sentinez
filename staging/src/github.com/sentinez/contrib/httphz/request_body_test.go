@@ -15,19 +15,15 @@
 package httphz
 
 import (
-	"bufio"
 	"bytes"
 	"context"
-	"crypto/tls"
 	"io"
 	"mime/multipart"
-	"net"
 	"net/http"
 	"net/http/httptest"
 	"strconv"
 	"sync/atomic"
 	"testing"
-	"time"
 
 	"github.com/cloudwego/hertz/pkg/app"
 	"github.com/sentinez/core/szhttp"
@@ -202,22 +198,13 @@ func TestRefusedBodyIsNoRequest(t *testing.T) {
 func postRaw(t *testing.T, addr, rest string) *http.Response {
 	t.Helper()
 
-	conn, err := (&tls.Dialer{
-		NetDialer: &net.Dialer{Timeout: 5 * time.Second},
-		Config: &tls.Config{
-			InsecureSkipVerify: true, //nolint:gosec // self-signed test cert
-			NextProtos:         []string{"http/1.1"},
-		},
-	}).DialContext(t.Context(), "tcp", addr)
-	require.NoError(t, err)
+	conn, r := dialRaw(t, addr)
 	defer func() { _ = conn.Close() }()
-	require.NoError(t, conn.SetDeadline(time.Now().Add(10*time.Second)))
 
-	_, err = io.WriteString(conn,
+	_, err := io.WriteString(conn,
 		"POST / HTTP/1.1\r\nHost: a.example.com\r\n"+rest)
 	require.NoError(t, err)
 
-	r := bufio.NewReader(conn)
 	resp, err := http.ReadResponse(r, nil)
 	require.NoError(t, err)
 	_, _ = io.Copy(io.Discard, resp.Body)

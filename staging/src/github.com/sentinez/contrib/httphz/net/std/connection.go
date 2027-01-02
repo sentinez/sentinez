@@ -159,19 +159,14 @@ func (c *Conn) ReadFrom(r io.Reader) (n int64, err error) {
 		return
 	}
 
-	// flushed as it comes: r may be a long body, or a slow one
+	// written as it comes: r may be a long body, or a slow one
 	var buf [32 * 1024]byte
 	for {
 		m, rerr := r.Read(buf[:])
 		if m > 0 {
-			dst, werr := c.bw.Malloc(m)
+			w, werr := c.c.Write(buf[:m])
+			n += int64(w)
 			if werr != nil {
-				return n, werr
-			}
-			copy(dst, buf[:m])
-			n += int64(m)
-
-			if werr = c.Flush(); werr != nil {
 				return n, werr
 			}
 		}

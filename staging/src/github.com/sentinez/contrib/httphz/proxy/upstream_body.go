@@ -65,6 +65,15 @@ func streamBody(ctx context.Context, resp *protocol.Response) {
 		return
 	}
 
+	if resp.Header.ContentLength() == 0 {
+		// nobody reads an empty body: its conn is given back now
+		_ = body.Close()
+		resp.ConstructBodyStream(resp.BodyBuffer(),
+			&upstreamBody{err: io.EOF})
+
+		return
+	}
+
 	b := &upstreamBody{
 		body:       body,
 		untilClose: resp.Header.ContentLength() == -2,
@@ -74,11 +83,6 @@ func streamBody(ctx context.Context, resp *protocol.Response) {
 		defer close(b.left)
 		_ = body.ForceClose()
 	})
-
-	if resp.Header.ContentLength() == 0 {
-		// nobody reads an empty body
-		b.release(io.EOF)
-	}
 
 	resp.ConstructBodyStream(resp.BodyBuffer(), b)
 }

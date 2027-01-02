@@ -31,8 +31,8 @@ var _ szhttp.StreamedResponse = (*Context)(nil)
 
 const (
 	// _maxCapturedBody the most bytes of a streamed response body
-	// ResponseBody keeps, as the other engines (httpx).
-	_maxCapturedBody = 4 << 20
+	// ResponseBody keeps.
+	_maxCapturedBody = szhttp.MaxCapturedBody
 	// _h2Chunk the most bytes of a response read at once for an HTTP/2
 	// client: what its writer buffers.
 	_h2Chunk = 4 << 10

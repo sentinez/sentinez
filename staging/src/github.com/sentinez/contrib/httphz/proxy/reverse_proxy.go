@@ -174,19 +174,11 @@ func keepEdgeHeaders(ctx szhttp.Context, rc *app.RequestContext) {
 		lines = append(lines, string(line))
 	}
 
-	if len(lines) == 0 {
-		return
-	}
-
-	value, named := szhttp.ConnectionWithout(lines, _framing)
-	if named {
-		lines = []string{value}
-	}
-
-	if x, ok := ctx.X().(*edgepb.ContextExtra); ok {
-		v, set := szhttp.ConnectionWithout(lines, x.GetSetHeaders())
-		if set {
-			value, named = v, true
+	named := false
+	x, _ := ctx.X().(*edgepb.ContextExtra)
+	for _, set := range [...]map[string]string{_framing, x.GetSetHeaders()} {
+		if value, ok := szhttp.ConnectionWithout(lines, set); ok {
+			lines, named = []string{value}, true
 		}
 	}
 
@@ -195,7 +187,7 @@ func keepEdgeHeaders(ctx szhttp.Context, rc *app.RequestContext) {
 	}
 
 	header.Del(httpconst.HeaderConnection)
-	if value != "" {
-		header.Set(httpconst.HeaderConnection, value)
+	if lines[0] != "" {
+		header.Set(httpconst.HeaderConnection, lines[0])
 	}
 }

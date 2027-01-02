@@ -14,9 +14,15 @@
 
 package szhttp
 
+// MaxCapturedBody the most bytes of a proxied response every engine keeps for
+// ResponseBody: a larger one is streamed, not captured.
+const MaxCapturedBody = 4 << 20
+
 // StreamedResponse is a Context of an engine that sends the response once
 // the handler returned (Hertz), its proxied body being read from the
 // upstream only then.
+// Callers assert it themselves, and make fn only then: a helper taking fn
+// would allocate it for every request of the other engines.
 type StreamedResponse interface {
 	// OnResponseEnd calls fn once the body of the response ended, whole
 	// or cut short, with the bytes read of it. It reports false, and
