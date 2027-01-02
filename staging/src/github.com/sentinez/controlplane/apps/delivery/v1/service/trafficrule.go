@@ -22,6 +22,7 @@ import (
 	"github.com/sentinez/common/szerror"
 	"github.com/sentinez/controlplane/pkg/auditchange"
 	"github.com/sentinez/controlplane/pkg/authz"
+	"github.com/sentinez/controlplane/pkg/rowsize"
 	"github.com/sentinez/defense/szrule"
 	deliverypb "github.com/sentinez/sentinez/api/proto/sentinez/apps/delivery/v1"
 	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
@@ -155,6 +156,10 @@ func (srv *DeliveryService) ListTrafficRules(ctx context.Context,
 func validateTrafficRule(rule *deliverypb.TrafficRule) error {
 	if rule == nil {
 		return szerror.StatusInvalidArgumentF("trafficrule is required")
+	}
+
+	if err := rowsize.CheckRule(rule, rule.GetActionParams()); err != nil {
+		return err
 	}
 
 	if err := szrule.ValidateExpression(rule.GetExpr()); err != nil {

@@ -962,7 +962,7 @@ trip on top.
 | `Load`, `Range` | Read the local `szsync.Map` only: lock-free, never Olric |
 | `Store(ctx, key, v)`, `Delete(ctx, key)` | Apply locally, `Put` the record in the DMap `<name>`, then `Publish` it on the Olric PubSub channel `sentinez.sync.<name>` |
 | `Start(ctx)` | Wait for `Cluster.Ready()`, subscribe, then load the whole DMap (`Scan` + `Get`) |
-| every 30s | Reconcile: take the DMap records newer than the local ones, write back the local ones the DMap lacks or holds older |
+| every 30s | Reconcile: take the DMap records newer than the local ones, write back the local ones the DMap lacks, holds older or without all their parts |
 | `Close()` | Stop syncing; the local values stay |
 
 - **Ordering.** Each write is a record `{version, origin, deleted,
@@ -981,6 +981,14 @@ trip on top.
 - **Deletes** are tombstones: kept 24h in the DMap (`EX`) and locally, so an
   older value cannot come back.
 - **Writes before `Start`** stay local; the first load shares them.
+- **Large values** are stored in parts
+  ([syncmap_parts.go](../pkg/cluster/syncmap_parts.go)): an entry of Olric
+  must fit its table of 1 MiB. The parts are written first, under keys with
+  the version of the record, and the reconcile deletes those of the replaced
+  values. The table is not larger because Olric has one size for all its
+  DMaps, `sz.cdn` included, and a table per partition: with data in every
+  partition of one DMap, 1 MiB tables take 262 MiB of Go heap, 4 MiB ones
+  1045 MiB.
 
 What it is not for: counters (two increments at once lose one: use
 Olric `Incr` instead), and state that must be strictly ordered across nodes

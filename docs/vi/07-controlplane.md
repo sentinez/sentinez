@@ -754,6 +754,14 @@ flowchart LR
   cho tới khi có row hiểu được thay thế; các resource khác vẫn cập nhật. Khi
   không có gì cho biết resource của nó (chưa từng giữ, không đọc được owner),
   row bị bỏ qua và ghi một lỗi vào log.
+- **Row quá lớn cũng không chặn phần còn lại.** Mỗi row là một message gRPC
+  trong stream chở row của mọi tenant
+  ([rowsize](../../staging/src/github.com/sentinez/controlplane/pkg/rowsize/rowsize.go)).
+  Control plane từ chối, với `INVALID_ARGUMENT`, rule, ruleset hoặc resource
+  trên 1 MiB sau khi mã hoá, và `action_params` trên 16 KiB. centraldata bỏ
+  row trên 4 MiB (được ghi bằng cách khác) và ghi lỗi vào log ở mỗi lần đối
+  soát: các edge coi như nó đã bị xoá, kể cả khi đang giữ bản cũ hơn. Client
+  nhận message tới 8 MiB.
 - **Chỉ leader theo centraldata.** Follower chạy trong một `leader.Task`
   của leader zone ([03-edge.md](03-edge.md), `Server.Lead`) và dừng khi hết
   term, nên centraldata chỉ phục vụ một `Sync` mỗi zone thay vì mỗi edge.
@@ -777,7 +785,8 @@ flowchart LR
   thấy một setting không phải do mình ghi và dựng lại. Không có `SZ_SERVICE_TOKEN` thì leader không theo
   centraldata; nếu không tới được centraldata, các edge chạy bằng file và
   cluster, và leader thử lại nền. Lần resync chỉ dựng lại các resource có
-  row thay đổi, những resource mà setting đã bị node khác ghi đè, và những
+  row thay đổi, những resource mà setting đã bị node khác ghi đè, những
+  resource có setting bên dưới (của `szctl` hoặc file) đã thay đổi, và những
   resource map còn giữ mà snapshot không còn; các lần
   ghi của một lượt dựng lại dùng chung timeout 30s, quá hạn thì chỉ áp trên
   leader và lần đối soát của map sẽ chia sẻ sau.

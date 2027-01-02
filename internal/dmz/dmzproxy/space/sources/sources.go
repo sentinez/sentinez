@@ -194,6 +194,34 @@ func (s *Sources) Lower(ns string) (string, *edgepb.Setting) {
 	return s.fileSetting(ns)
 }
 
+// Lowers what Lower gives for every namespace that has one, read once.
+func (s *Sources) Lowers() map[string]*edgepb.Setting {
+	lowers := make(map[string]*edgepb.Setting)
+
+	// the higher last
+	s.Synced.Range(func(id string, st *edgepb.Setting) bool {
+		if st = s.syncedRefusals.current(id, st); st != nil {
+			lowers[Namespace(st)] = st
+		}
+
+		return true
+	})
+	s.locals.Range(func(ns string, st *edgepb.Setting) bool {
+		lowers[ns] = st
+		return true
+	})
+	s.Managed.Range(func(id string, m *edgepb.ManagedSetting) bool {
+		st := s.managedRefusals.current(id, m.GetSetting())
+		if st != nil {
+			lowers[Namespace(st)] = st
+		}
+
+		return true
+	})
+
+	return lowers
+}
+
 // fileSetting the setting of the file that holds namespace ns and its id:
 // this edge's own, whose id is "", or a synced one; nil for none.
 func (s *Sources) fileSetting(ns string) (string, *edgepb.Setting) {

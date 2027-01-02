@@ -64,7 +64,8 @@ type remote struct {
 // Olric DMap of the map and published to the other nodes, which apply
 // it if it is newer (last writer wins). PubSub is at most once, so every
 // interval the map reconciles with the DMap: it takes the newer records
-// and writes back the ones it holds newer.
+// and writes back the ones it holds newer. A record larger than an entry of
+// the DMap may be is stored in parts (syncmap_parts.go).
 type SyncMap[T any, PT protoPtr[T]] struct {
 	name     string
 	cluster  *Cluster
@@ -217,6 +218,11 @@ func (m *SyncMap[T, PT]) put(
 	var opts []olric.PutOption
 	if rec.deleted {
 		opts = append(opts, olric.EX(_tombstoneTTL))
+	}
+
+	rec, err := putParts(ctx, r.dmap, key, rec)
+	if err != nil {
+		return fmt.Errorf("sync %s: put %s: %w", m.name, key, err)
 	}
 
 	if err := r.dmap.Put(ctx, key, rec.encode(), opts...); err != nil {

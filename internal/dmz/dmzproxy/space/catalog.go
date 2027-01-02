@@ -24,6 +24,7 @@ import (
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/space/sources"
 	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/space/tenant"
+	"github.com/sentinez/sentinez/pkg/settingstore"
 	"google.golang.org/protobuf/proto"
 )
 
@@ -46,6 +47,9 @@ var (
 const _newerVersion = "written by a newer version, this edge does not " +
 	"understand it"
 
+// _deleting why a setting the store lacks is still there.
+const _deleting = "deleted, this edge has not applied it yet"
+
 // Entry a setting this edge knows and what it does with it. The setting is
 // normalized, and without its certificates.
 type Entry struct {
@@ -62,12 +66,25 @@ func (e *Entry) Resource() *edgepb.Resource {
 }
 
 // Catalog returns the settings this edge knows, stored being those of the
-// store of szctl: by namespace, the one of the higher source first.
-func (r *Registry) Catalog(stored []*edgepb.ManagedSetting) []*Entry {
+// store of szctl and unreadable those it cannot read: by namespace, the one
+// of the higher source first. One deleted from the store is pending, at
+// revision 0, until this edge drops it: it may still serve it.
+func (r *Registry) Catalog(stored []*edgepb.ManagedSetting,
+	unreadable ...settingstore.Unreadable) []*Entry {
 	// no change applies between the settings and their states
 	r.applyMu.Lock()
 	defer r.applyMu.Unlock()
 
+	entries := r.entries(stored)
+	for _, u := range unreadable {
+		entries = append(entries, r.unreadableEntry(u))
+	}
+
+	return sortEntries(append(entries, r.deleted(stored, unreadable)...))
+}
+
+// entries those of stored, of centraldata and of the files.
+func (r *Registry) entries(stored []*edgepb.ManagedSetting) []*Entry {
 	var entries []*Entry
 	r.src.Each(func(owner string, source edgepb.SettingSource,
 		s *edgepb.Setting) {
@@ -78,6 +95,11 @@ func (r *Registry) Catalog(stored []*edgepb.ManagedSetting) []*Entry {
 		entries = append(entries, r.managedEntry(s))
 	}
 
+	return entries
+}
+
+// sortEntries sorts entries by namespace, the higher source first.
+func sortEntries(entries []*Entry) []*Entry {
 	slices.SortStableFunc(entries, func(a, b *Entry) int {
 		return cmp.Or(
 			cmp.Compare(a.Resource().GetNamespace(),
@@ -101,6 +123,56 @@ func (r *Registry) managedEntry(s *edgepb.ManagedSetting) *Entry {
 	}
 
 	return e
+}
+
+// unreadableEntry the entry of u: the setting this edge has of it, if any,
+// which it keeps.
+func (r *Registry) unreadableEntry(u settingstore.Unreadable) *Entry {
+	held, _ := r.src.Managed.Load(u.Id)
+	s := held.GetSetting()
+	if s == nil {
+		s = &edgepb.Setting{Ingress: &edgepb.Ingress{
+			Resource: &edgepb.Resource{Id: u.Id},
+		}}
+	}
+
+	e := r.entry(sources.CtlOwner(u.Id), sources.Ctl,
+		&edgepb.ManagedSetting{Setting: s, Revision: u.Revision})
+	e.State = edgepb.SettingState_SETTING_STATE_REJECTED
+	e.Error = "the store cannot read it: " + u.Err.Error()
+
+	return e
+}
+
+// deleted the entries of the settings of szctl this edge still has, and the
+// store no longer does.
+func (r *Registry) deleted(stored []*edgepb.ManagedSetting,
+	unreadable []settingstore.Unreadable) []*Entry {
+	live := make(map[string]struct{}, len(stored)+len(unreadable))
+	for _, s := range stored {
+		live[sources.ManagedId(s)] = struct{}{}
+	}
+	for _, u := range unreadable {
+		live[u.Id] = struct{}{}
+	}
+
+	var entries []*Entry
+	r.src.Managed.Range(func(id string, m *edgepb.ManagedSetting) bool {
+		if _, ok := live[id]; ok {
+			return true
+		}
+
+		e := r.entry(sources.CtlOwner(id), sources.Ctl, m)
+		// a write expects none
+		e.Managed.Revision = 0
+		e.State = edgepb.SettingState_SETTING_STATE_PENDING
+		e.Error = _deleting
+		entries = append(entries, e)
+
+		return true
+	})
+
+	return entries
 }
 
 func (r *Registry) entry(owner string, source edgepb.SettingSource,
@@ -185,10 +257,8 @@ func (r *Registry) Check(s *edgepb.Setting,
 		return err
 	}
 
-	for _, e := range r.Catalog(stored) {
-		if err := r.conflict(res, e); err != nil {
-			return err
-		}
+	if err := r.checkConflicts(res, stored); err != nil {
+		return err
 	}
 
 	if slices.ContainsFunc(stored, func(e *edgepb.ManagedSetting) bool {
@@ -227,6 +297,23 @@ func (r *Registry) checkNames(res *edgepb.Resource) error {
 	// internal domain, it only serves a name no namespace holds
 	if domain != ns && r.hosts.Internal(domain) {
 		return fmt.Errorf("%q: %w", domain, errInternalDomain)
+	}
+
+	return nil
+}
+
+// checkConflicts reports why res cannot be stored beside the settings of
+// stored, of centraldata and of the files.
+func (r *Registry) checkConflicts(res *edgepb.Resource,
+	stored []*edgepb.ManagedSetting) error {
+	r.applyMu.Lock()
+	entries := sortEntries(r.entries(stored))
+	r.applyMu.Unlock()
+
+	for _, e := range entries {
+		if err := r.conflict(res, e); err != nil {
+			return err
+		}
 	}
 
 	return nil

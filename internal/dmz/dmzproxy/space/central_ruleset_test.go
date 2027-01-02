@@ -152,3 +152,62 @@ func TestRulesetOfTheFileStays(t *testing.T) {
 		})
 	}
 }
+
+// ctlBase the setting of szctl for ns, with a ruleset of level and a script
+// of that name.
+func ctlBase(ns, script string, level uint32) *edgepb.ManagedSetting {
+	m := ctlSetting("rsrc_base", ns, uint64(level))
+	m.Setting.Security = &edgepb.Security{Ruleset: rulesetOf(level)}
+	m.Setting.Scripting = &edgepb.Scripting{Scripts: []*edgepb.Script{{
+		Id: "script_1", Name: script,
+		Source: "function on_request(ctx) end",
+	}}}
+
+	return m
+}
+
+// scriptNames the names of the scripts ns runs.
+func scriptNames(t *testing.T, r *Registry, ns string) []string {
+	t.Helper()
+
+	st, err := r.Setting(ns)
+	require.NoError(t, err)
+
+	var names []string
+	for _, s := range st.GetScripting().GetScripts() {
+		names = append(names, s.GetName())
+	}
+
+	return names
+}
+
+// TestResyncFollowsTheLowerSetting a resource takes the scripts and the
+// ruleset of the setting under it: a resync gives it those of now, although
+// its rows did not change.
+func TestResyncFollowsTheLowerSetting(t *testing.T) {
+	const ns = "central-rebased.example"
+	r := newSyncRegistry()
+	sink := sinkOf(r)
+	resync := func(managed ...*edgepb.ManagedSetting) {
+		r.src.ReplaceManaged(t.Context(), managed)
+		require.NoError(t, sink.Replace([]*centraldatapb.Change{
+			resourceRow(t, "rsrc_1", "tnt_1", ns),
+		}))
+	}
+
+	resync()
+	require.Zero(t, rulesetLevel(t, r, ns))
+
+	resync(ctlBase(ns, "first", 1))
+	assert.Equal(t, uint32(1), rulesetLevel(t, r, ns), "loaded after it")
+	assert.Equal(t, []string{"first"}, scriptNames(t, r, ns))
+
+	resync(ctlBase(ns, "second", 2))
+	assert.Equal(t, uint32(2), rulesetLevel(t, r, ns), "changed")
+	assert.Equal(t, []string{"second"}, scriptNames(t, r, ns))
+
+	resync()
+	assert.Zero(t, rulesetLevel(t, r, ns), "deleted")
+	assert.Empty(t, scriptNames(t, r, ns))
+	assert.Equal(t, "rsrc_1", heldBy(r.owners, ns))
+}

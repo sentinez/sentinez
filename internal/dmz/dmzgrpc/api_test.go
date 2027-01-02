@@ -32,6 +32,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
+	"google.golang.org/protobuf/encoding/protowire"
 	"google.golang.org/protobuf/proto"
 )
 
@@ -63,9 +64,10 @@ func newService(t *testing.T) (*SentinezEdgeService, func()) {
 
 	return NewService(spaces, conf,
 			func(context.Context) string { return "tester" }), func() {
-			all, err := store.List(t.Context())
+			all, unreadable, err := store.List(t.Context())
 			require.NoError(t, err)
-			spaces.Sources().ReplaceManaged(t.Context(), all)
+			spaces.Sources().ReplaceManaged(t.Context(), all,
+				unreadable...)
 		}
 }
 
@@ -193,6 +195,11 @@ func refusedPuts() []refusedPut {
 		}), codes.InvalidArgument},
 		{"invalid field", edit(func(s *edgepb.Setting) {
 			s.Ingress.Resource.Domain = "not a domain"
+		}), codes.InvalidArgument},
+		{"unknown field", edit(func(s *edgepb.Setting) {
+			s.Ingress.Resource.ProtoReflect().SetUnknown(
+				protowire.AppendVarint(protowire.AppendTag(nil, 90,
+					protowire.VarintType), 1))
 		}), codes.InvalidArgument},
 		{"id with a path", edit(func(s *edgepb.Setting) {
 			s.Ingress.Resource.Id = "../proxy"
@@ -333,4 +340,76 @@ func TestCheckStatus(t *testing.T) {
 			assert.Equal(t, tt.want, status.Code(err))
 		})
 	}
+}
+
+// TestDeletedStaysUntilApplied a setting deleted from the store is listed as
+// long as the edge serves it: szctl delete --wait waits for that.
+func TestDeletedStaysUntilApplied(t *testing.T) {
+	e, sync := newService(t)
+	resp, err := put(t, e, siteSetting("shop"), 0)
+	require.NoError(t, err)
+	sync()
+
+	id := resp.GetManaged().GetSetting().GetIngress().GetResource().GetId()
+	_, err = e.DeleteSetting(t.Context(), &edgepb.DeleteSettingRequest{
+		ResourceId:       id,
+		ExpectedRevision: resp.GetManaged().GetRevision(),
+	})
+	require.NoError(t, err)
+
+	got := get(t, e, id).GetSummary()
+	assert.Equal(t, edgepb.SettingState_SETTING_STATE_PENDING,
+		got.GetState())
+	assert.Equal(t, edgepb.SettingSource_SETTING_SOURCE_CTL,
+		got.GetSource())
+	assert.Zero(t, got.GetRevision(), "a write expects none")
+
+	// neither its id nor its namespace is held
+	for _, other := range []string{"", "rsrc_other"} {
+		s := siteSetting("shop")
+		s.Ingress.Resource.Id = other
+		_, err = e.PutSetting(t.Context(), &edgepb.PutSettingRequest{
+			Setting: s, DryRun: true,
+		})
+		require.NoError(t, err)
+	}
+
+	sync()
+	_, err = e.GetSetting(t.Context(), &edgepb.GetSettingRequest{Resource: id})
+	assert.Equal(t, codes.NotFound, status.Code(err))
+}
+
+// TestUnreadableSetting a file of the store that cannot be read is told,
+// keeps what the edge serves, and can be deleted; the others are managed.
+func TestUnreadableSetting(t *testing.T) {
+	e, sync := newService(t)
+	resp, err := put(t, e, siteSetting("bad"), 0)
+	require.NoError(t, err)
+	sync()
+
+	id := resp.GetManaged().GetSetting().GetIngress().GetResource().GetId()
+	path := filepath.Join(filepath.Dir(e.conf.GetFlag().GetProxyConfig()),
+		"settings.d", id+".yaml")
+	require.NoError(t, os.WriteFile(path, []byte("a: b: c"), 0o600))
+
+	_, err = put(t, e, siteSetting("other"), 0)
+	require.NoError(t, err)
+	sync()
+
+	got := get(t, e, "bad").GetSummary()
+	assert.Equal(t, edgepb.SettingState_SETTING_STATE_REJECTED,
+		got.GetState())
+	assert.Contains(t, got.GetError(), "cannot read")
+	_, err = e.spaces.Setting("bad")
+	require.NoError(t, err, "the one loaded stays")
+	assert.Equal(t, edgepb.SettingState_SETTING_STATE_LOADED,
+		get(t, e, "other").GetSummary().GetState())
+
+	_, err = e.DeleteSetting(t.Context(), &edgepb.DeleteSettingRequest{
+		ResourceId: id, ExpectedRevision: got.GetRevision(),
+	})
+	require.NoError(t, err)
+	sync()
+	_, err = e.spaces.Setting("bad")
+	require.Error(t, err)
 }

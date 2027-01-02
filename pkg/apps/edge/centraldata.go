@@ -30,6 +30,7 @@ import (
 	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/space/central"
 	"github.com/sentinez/sentinez/internal/dmz/dmzsync"
 	"github.com/sentinez/sentinez/pkg/cluster/leader"
+	"github.com/sentinez/sentinez/pkg/settingstore"
 )
 
 // errCentralConfig the edge holds a service token but cannot use it.
@@ -98,8 +99,9 @@ func (s *SentinezEdgeServer) followStore(ctx context.Context,
 	}
 
 	src := s.proxy.Spaces().Sources()
-	src.Store().Watch(ctx, func(all []*edgepb.ManagedSetting) {
-		src.ReplaceManaged(ctx, all)
+	src.Store().Watch(ctx, func(all []*edgepb.ManagedSetting,
+		unreadable []settingstore.Unreadable) {
+		src.ReplaceManaged(ctx, all, unreadable...)
 	})
 
 	return nil

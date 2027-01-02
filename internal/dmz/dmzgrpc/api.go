@@ -90,7 +90,7 @@ func (e *SentinezEdgeService) ListSettings(ctx context.Context,
 	}
 
 	resp := &edgepb.ListSettingsResponse{}
-	for _, entry := range e.spaces.Catalog(stored) {
+	for _, entry := range stored.catalog(e.spaces) {
 		s := summaryOf(entry)
 		if req.GetTenantId() == "" || req.GetTenantId() == s.GetTenantId() {
 			resp.Settings = append(resp.Settings, s)
@@ -108,7 +108,7 @@ func (e *SentinezEdgeService) GetSetting(ctx context.Context,
 		return nil, err
 	}
 
-	entry := find(e.spaces.Catalog(stored), req.GetResource())
+	entry := find(stored.catalog(e.spaces), req.GetResource())
 	if entry == nil {
 		return nil, status.Errorf(codes.NotFound, "no setting of %q",
 			req.GetResource())
@@ -162,7 +162,7 @@ func (e *SentinezEdgeService) DeleteSetting(ctx context.Context,
 		return nil, err
 	}
 
-	if storedOf(stored, req.GetResourceId()) == nil {
+	if !stored.has(req.GetResourceId()) {
 		return nil, status.Errorf(codes.NotFound,
 			"szctl stored no setting of %q", req.GetResourceId())
 	}
@@ -181,18 +181,18 @@ func (e *SentinezEdgeService) DeleteSetting(ctx context.Context,
 
 // stored the settings of the store, once the edge is ready.
 func (e *SentinezEdgeService) stored(ctx context.Context,
-) ([]*edgepb.ManagedSetting, error) {
+) (*storedSettings, error) {
 	if !e.ready() {
 		return nil, status.Error(codes.Unavailable,
 			"the edge is loading its settings")
 	}
 
-	stored, err := e.spaces.Sources().Store().List(ctx)
+	settings, unreadable, err := e.spaces.Sources().Store().List(ctx)
 	if err != nil {
 		return nil, storeError(err)
 	}
 
-	return stored, nil
+	return &storedSettings{settings: settings, unreadable: unreadable}, nil
 }
 
 // storeError the status of err, of the store of the settings.

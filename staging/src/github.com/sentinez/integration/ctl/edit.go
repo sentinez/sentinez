@@ -50,7 +50,7 @@ func (a *app) editCmd() *cobra.Command {
 
 func (a *app) editSetting(cmd *cobra.Command, resource string,
 	w waiter) error {
-	cur, err := a.writable(cmd.Context(), resource)
+	cur, err := a.editable(cmd.Context(), resource)
 	if err != nil {
 		return err
 	}

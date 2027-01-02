@@ -93,10 +93,10 @@ The state of a setting is the one of the edge asked:
 | State | Meaning |
 |---|---|
 | `LOADED` | Served |
-| `PENDING` | Stored, not received by this edge yet |
+| `PENDING` | Stored or deleted, not applied by this edge yet |
 | `SHADOWED` | A higher source is served |
 | `WAITING` | Another resource holds its namespace or domain, or its tenant is [over its quota](03-edge.md#quota-of-a-tenant) |
-| `REJECTED` | It failed to load, with the reason; the one served before stays |
+| `REJECTED` | It failed to load, with the reason; the one served before stays. Also one the store cannot read: `apply` it again or delete it |
 
 ## 16.4 How a write reaches the edges
 
@@ -120,17 +120,25 @@ sequenceDiagram
   two writes at once never leave the older one on the edges. The leader gives
   every setting again every 30s, which replaces what a deposed leader wrote
   late.
-- `revision` is the `ModifyIndex` of the key. A write at another revision
+- `revision` is the `ModifyIndex` of the key, or the time of the write in
+  milliseconds in the directory `settings.d`: it never goes back, even for a
+  setting deleted then created again. A write at another revision
   than the one stored fails with `ABORTED`; the commands that change one item
   read the setting again and retry.
 - A setting that would not load (a bad script, an expression, an upstream)
   is refused before it is stored. The rules get ids derived from their name,
   the same each time, so applying a file twice changes nothing.
+- So is one that holds a field this edge does not know, of a newer `szctl`:
+  upgrade the edges first.
 - So is one over the [quota of its tenant](03-edge.md#quota-of-a-tenant) on the
   edge that answers, with `RESOURCE_EXHAUSTED`.
 - A setting is validated as the one of the console is. `proxy.yaml` is not:
   one whose `proxyPass.server` has a port loads from the file, but `szctl`
   refuses it.
+- A deleted setting stays listed, without a revision, until the edge drops it,
+  which `delete --wait` waits for. Its items cannot be changed meanwhile.
+- A setting the store cannot read, such as a file changed by hand, holds back
+  none of the others: it is logged, and the edges keep the one they loaded.
 - An edge that starts reads the store once before it serves.
 - While the zone has no leader (about 30s after a crash) a write is stored
   but reaches no edge: `apply --wait` tells.

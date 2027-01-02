@@ -22,6 +22,7 @@ import (
 	securityrepos "github.com/sentinez/controlplane/apps/security/v1/repos"
 	"github.com/sentinez/controlplane/pkg/auditchange"
 	"github.com/sentinez/controlplane/pkg/authz"
+	"github.com/sentinez/controlplane/pkg/rowsize"
 	"github.com/sentinez/defense/szrule"
 	securitypb "github.com/sentinez/sentinez/api/proto/sentinez/apps/security/v1"
 	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
@@ -223,6 +224,10 @@ func (srv *SecurityService) Status(_ context.Context,
 func validateSecRule(rule *securitypb.SecRule) error {
 	if rule == nil {
 		return szerror.StatusInvalidArgumentF("secrule is required")
+	}
+
+	if err := rowsize.CheckRule(rule, rule.GetActionParams()); err != nil {
+		return err
 	}
 
 	return validateExpr(rule.GetExpr())

@@ -46,17 +46,32 @@ var (
 	// ErrInvalid the setting cannot be stored: its id, its size.
 	ErrInvalid = errors.New("invalid setting")
 	errId      = fmt.Errorf("%w: resource id", ErrInvalid)
+	// errNotKept the store would give back another setting.
+	errNotKept = fmt.Errorf("%w: it does not read back the same", ErrInvalid)
 )
 
 // _id the resource ids a setting is stored under: it names a key and a
 // file.
 var _id = regexp.MustCompile(`^[A-Za-z0-9_-]{1,128}$`)
 
+// Unreadable a setting of the store that cannot be read, ex: a file changed
+// by hand. It holds back none of the others, and is replaced or deleted as
+// any other.
+type Unreadable struct {
+	Id string
+	// Revision the one a write over it expects
+	Revision uint64
+	Err      error
+}
+
 // Store keeps the settings by resource id. A revision grows with each write
-// of a setting; the one of a setting that does not exist is 0.
+// of a setting, past the ones of a deleted one of the same id; the one of a
+// setting that does not exist is 0.
 type Store interface {
-	// List returns every setting, with its revision.
-	List(ctx context.Context) ([]*edgepb.ManagedSetting, error)
+	// List returns every setting, with its revision, and those it cannot
+	// read.
+	List(ctx context.Context) ([]*edgepb.ManagedSetting, []Unreadable,
+		error)
 	// Put stores m if the revision stored is still expected, and returns
 	// the new one; ErrConflict otherwise.
 	Put(ctx context.Context, m *edgepb.ManagedSetting,
@@ -67,10 +82,14 @@ type Store interface {
 	// Watch calls fn with every setting at once, on each change, and now
 	// and then, until ctx ends. What it fails to read it retries: fn
 	// never takes a failure for no setting.
-	Watch(ctx context.Context, fn func([]*edgepb.ManagedSetting))
+	Watch(ctx context.Context, fn WatchFunc)
 	// Shared reports whether other edges read the store.
 	Shared() bool
 }
+
+// WatchFunc takes what List returns.
+type WatchFunc func(settings []*edgepb.ManagedSetting,
+	unreadable []Unreadable)
 
 // New returns the store of conf: Consul with SZ_CONSUL_URI, else the
 // directory settings.d beside the proxy_config flag.
@@ -108,16 +127,16 @@ func checkId(id string) error {
 // follow calls read, which waits for the next change itself, and gives fn
 // what it returns, until ctx ends.
 func follow(ctx context.Context, retry time.Duration,
-	read func() ([]*edgepb.ManagedSetting, error),
-	fn func([]*edgepb.ManagedSetting)) {
+	read func() ([]*edgepb.ManagedSetting, []Unreadable, error),
+	fn WatchFunc) {
 	for ctx.Err() == nil {
-		settings, err := read()
+		settings, unreadable, err := read()
 		if ctx.Err() != nil {
 			return
 		}
 
 		if err == nil {
-			fn(settings)
+			fn(settings, unreadable)
 			continue
 		}
 

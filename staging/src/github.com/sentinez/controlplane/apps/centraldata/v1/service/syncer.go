@@ -17,6 +17,7 @@ package centraldatasvc
 import (
 	"context"
 	"fmt"
+	"slices"
 	"sync"
 	"time"
 
@@ -26,6 +27,7 @@ import (
 	"github.com/sentinez/common/szlog"
 	"github.com/sentinez/common/szstorage/dbx"
 	centraldatarepos "github.com/sentinez/controlplane/apps/centraldata/v1/repos"
+	"github.com/sentinez/controlplane/pkg/rowsize"
 	centraldatapb "github.com/sentinez/sentinez/api/proto/sentinez/apps/centraldata/v1"
 	"google.golang.org/protobuf/proto"
 )
@@ -231,7 +233,8 @@ func (s *Syncer) syncLocked(ctx context.Context, publish bool) error {
 }
 
 // diff upserts the rows the memory lacks or holds different, and deletes
-// those the database no longer has; it returns how many of each.
+// those the database no longer has, or has too large (fits); it returns how
+// many of each.
 func (s *Syncer) diff(ctx context.Context, table centraldatarepos.Table,
 	rows []proto.Message, publish bool) (int, int, error) {
 
@@ -241,7 +244,7 @@ func (s *Syncer) diff(ctx context.Context, table centraldatarepos.Table,
 	}
 
 	var changed []proto.Message
-	for _, row := range rows {
+	for _, row := range fitting(table.Name(), rows) {
 		id := idOf(row)
 		old, ok := held[id]
 		delete(held, id)
@@ -339,6 +342,8 @@ func (s *Syncer) handle(ctx context.Context, change centraldatarepos.Change) {
 	case szerror.IsNotFound(err):
 		s.debugChange(table.Name(), change.Id, nil)
 		err = s.remove(ctx, table.Name(), change.Id, true /* publish */)
+	case err == nil && !fits(table.Name(), row):
+		err = s.remove(ctx, table.Name(), change.Id, true /* publish */)
 	case err == nil:
 		s.debugChange(table.Name(), change.Id, row)
 		err = s.upsert(ctx, table.Name(), []proto.Message{row},
@@ -349,6 +354,29 @@ func (s *Syncer) handle(ctx context.Context, change centraldatarepos.Change) {
 		szlog.Errorf("centraldata: apply %s %s: %v",
 			table.Name(), change.Id, err)
 	}
+}
+
+// fitting the rows of rows that fit.
+func fitting(table dbx.Table, rows []proto.Message) []proto.Message {
+	return slices.DeleteFunc(rows, func(row proto.Message) bool {
+		return !fits(table, row)
+	})
+}
+
+// fits reports whether row may be sent to the edges, and logs an error when
+// it is too large (rowsize.MaxSynced): the edges then go on as if it was
+// deleted, also when they had an older version of it. Sent, it would end the
+// sync of every tenant.
+func fits(table dbx.Table, row proto.Message) bool {
+	if rowsize.Synced(row) {
+		return true
+	}
+
+	szlog.Errorf("centraldata: %s %s is left out, the edges do not apply "+
+		"it: %d bytes, %d at most", table, idOf(row), proto.Size(row),
+		rowsize.MaxSynced)
+
+	return false
 }
 
 // debugChange logs the row held by the memory against the one the database

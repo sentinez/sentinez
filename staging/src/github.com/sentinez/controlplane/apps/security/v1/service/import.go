@@ -68,6 +68,10 @@ func (srv *SecurityService) importRuleset(ctx context.Context,
 	}
 
 	crs := &securitypb.SecRuleset{Owner: owner, Name: name, Setting: content}
+	if err := validateRuleset(crs); err != nil {
+		return err
+	}
+
 	if len(stored) == 0 {
 		_, err = srv.secRulesetRepo.Create(ctx, crs)
 		return err

@@ -30,6 +30,7 @@ import (
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"google.golang.org/protobuf/encoding/protowire"
 )
 
 // fakeKV a Consul in memory.
@@ -159,7 +160,7 @@ func TestPut(t *testing.T) {
 		_, err = s.Put(ctx, managed("rsrc_1", "d"), first)
 		require.ErrorIs(t, err, ErrConflict, "a stale revision")
 
-		got, err := s.List(ctx)
+		got, _, err := s.List(ctx)
 		require.NoError(t, err)
 		require.Len(t, got, 1)
 		assert.Equal(t, second, got[0].GetRevision())
@@ -178,7 +179,7 @@ func TestDelete(t *testing.T) {
 		require.ErrorIs(t, s.Delete(ctx, "rsrc_1", revision+1), ErrConflict)
 		require.NoError(t, s.Delete(ctx, "rsrc_1", revision))
 
-		got, err := s.List(ctx)
+		got, _, err := s.List(ctx)
 		require.NoError(t, err)
 		assert.Empty(t, got)
 	})
@@ -208,7 +209,7 @@ func watch(t *testing.T, s Store) func() [][]*edgepb.ManagedSetting {
 	ctx, cancel := context.WithCancel(t.Context())
 	go func() {
 		defer close(done)
-		s.Watch(ctx, func(m []*edgepb.ManagedSetting) {
+		s.Watch(ctx, func(m []*edgepb.ManagedSetting, _ []Unreadable) {
 			mu.Lock()
 			defer mu.Unlock()
 			calls = append(calls, m)
@@ -310,4 +311,99 @@ func TestNew(t *testing.T) {
 	s, err = New(conf)
 	require.NoError(t, err)
 	assert.True(t, s.Shared())
+}
+
+// spoil makes the setting id of s one that cannot be read, and returns the
+// revision a write over it expects.
+func spoil(t *testing.T, s Store, id string) uint64 {
+	t.Helper()
+
+	if d, ok := s.(*dir); ok {
+		require.NoError(t, os.WriteFile(d.file(id), []byte("a: b: c"),
+			0o600))
+
+		return 0
+	}
+
+	client, ok := s.(*kv).client.(*fakeKV)
+	require.True(t, ok)
+	revision, err := client.PutCAS(t.Context(), _prefix+id, []byte{0xff},
+		client.pairs[_prefix+id].Index)
+	require.NoError(t, err)
+
+	return revision
+}
+
+// TestUnreadable a setting that cannot be read holds back none of the others,
+// and can be replaced or deleted.
+func TestUnreadable(t *testing.T) {
+	writes := map[string]func(*testing.T, Store, uint64){
+		"delete": func(t *testing.T, s Store, revision uint64) {
+			require.NoError(t, s.Delete(t.Context(), "rsrc_bad", revision))
+		},
+		"replace": func(t *testing.T, s Store, revision uint64) {
+			_, err := s.Put(t.Context(), managed("rsrc_bad", "b"), revision)
+			require.NoError(t, err)
+		},
+	}
+
+	for name, write := range writes {
+		t.Run(name, func(t *testing.T) {
+			each(t, func(t *testing.T, s Store) {
+				for _, id := range []string{"rsrc_1", "rsrc_bad"} {
+					_, err := s.Put(t.Context(), managed(id, "a"), 0)
+					require.NoError(t, err)
+				}
+				revision := spoil(t, s, "rsrc_bad")
+
+				got, unreadable, err := s.List(t.Context())
+				require.NoError(t, err)
+				require.Len(t, got, 1)
+				require.Len(t, unreadable, 1)
+				assert.Equal(t, "rsrc_bad", unreadable[0].Id)
+				assert.Equal(t, revision, unreadable[0].Revision)
+				require.Error(t, unreadable[0].Err)
+
+				write(t, s, revision)
+				_, unreadable, err = s.List(t.Context())
+				require.NoError(t, err)
+				assert.Empty(t, unreadable)
+			})
+		})
+	}
+}
+
+// TestRevisionNeverGoesBack the setting created after a deletion is not taken
+// for the one deleted, by an edge or a client that still has that one.
+func TestRevisionNeverGoesBack(t *testing.T) {
+	each(t, func(t *testing.T, s Store) {
+		ctx := t.Context()
+		first, err := s.Put(ctx, managed("rsrc_1", "a"), 0)
+		require.NoError(t, err)
+		require.NoError(t, s.Delete(ctx, "rsrc_1", first))
+
+		second, err := s.Put(ctx, managed("rsrc_1", "b"), 0)
+		require.NoError(t, err)
+		assert.Greater(t, second, first)
+
+		_, err = s.Put(ctx, managed("rsrc_1", "c"), first)
+		require.ErrorIs(t, err, ErrConflict)
+	})
+}
+
+// TestDirRefusesWhatItWouldLose a file that does not give the setting back
+// is not written: YAML has no field for what this process does not know.
+func TestDirRefusesWhatItWouldLose(t *testing.T) {
+	d := newDir(filepath.Join(t.TempDir(), "settings.d"))
+	m := managed("rsrc_1", "a")
+	m.GetSetting().ProtoReflect().SetUnknown(protowire.AppendVarint(
+		protowire.AppendTag(nil, 90, protowire.VarintType), 1))
+
+	_, err := d.Put(t.Context(), m, 0)
+	require.ErrorIs(t, err, ErrInvalid)
+
+	got, unreadable, err := d.List(t.Context())
+	require.NoError(t, err)
+	assert.Empty(t, got)
+	assert.Empty(t, unreadable)
 }

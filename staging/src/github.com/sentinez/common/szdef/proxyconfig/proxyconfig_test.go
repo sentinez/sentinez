@@ -59,6 +59,8 @@ func TestMarshalStrings(t *testing.T) {
 		"# no comment", "a: b", "- a", "'quoted\"", "{a}", "*a", "&a", "%a",
 		" padded ", "tab\there", "é ✓", "a\nb\n", "a\nb", "\n  a\n b\n\n",
 		"line\n\n\nend  \n", "a\r\nb", "---\na: b\n", "",
+		"? ask the team, then remove", "? a\nb\n", "?", "?why", "-\n \n",
+		"a\n\t\n",
 		"function match(ctx)\n  return ctx:path() == \"/a\" -- # x\nend\n",
 	}
 

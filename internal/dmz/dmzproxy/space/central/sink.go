@@ -64,6 +64,9 @@ type Sink struct {
 	// settled the setting the map held once the sink wrote it, by
 	// resource id: another one there was written by a deposed leader
 	settled map[string]*edgepb.Setting
+	// bases the lower setting of its namespace each resource was last
+	// built over, by resource id: nil for none
+	bases map[string]*edgepb.Setting
 }
 
 // rowKey a row of the rows.
@@ -90,6 +93,7 @@ func (c *Sink) Replace(changes []*centraldatapb.Change) error {
 		return true
 	})
 	c.markOverwritten(dirty)
+	c.markRebased(dirty, next)
 
 	szlog.Debugf("edge: centraldata: loaded %d rows, %d resources to "+
 		"rebuild", len(changes), len(dirty))
@@ -217,6 +221,7 @@ func (c *Sink) rebuild(dirty map[string]struct{}) {
 // unchanged, so the edges rebuild only what changed.
 func (c *Sink) rebuildOne(ctx context.Context, id string) error {
 	res, live := liveResource(c.rows, id)
+	c.keepBase(id, res, live)
 
 	// a resource whose own row is not understood may look like it has no
 	// namespace: it is not removed either

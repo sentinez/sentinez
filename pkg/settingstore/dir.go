@@ -27,6 +27,7 @@ import (
 
 	"github.com/sentinez/common/szdef/proxyconfig"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
+	"google.golang.org/protobuf/proto"
 )
 
 const _ext = ".yaml"
@@ -41,6 +42,8 @@ type dir struct {
 	retry   time.Duration
 
 	mu sync.Mutex
+	// last the revision given last
+	last uint64
 	// changed is closed at the next write, and replaced
 	changed chan struct{}
 }
@@ -54,23 +57,27 @@ func newDir(path string) *dir {
 
 func (*dir) Shared() bool { return false }
 
-func (d *dir) List(context.Context) ([]*edgepb.ManagedSetting, error) {
+func (d *dir) List(context.Context) ([]*edgepb.ManagedSetting,
+	[]Unreadable, error) {
 	d.mu.Lock()
 	defer d.mu.Unlock()
 
 	return d.list()
 }
 
-func (d *dir) list() ([]*edgepb.ManagedSetting, error) {
+func (d *dir) list() ([]*edgepb.ManagedSetting, []Unreadable, error) {
 	entries, err := os.ReadDir(d.path)
 	if errors.Is(err, fs.ErrNotExist) {
-		return nil, nil
+		return nil, nil, nil
 	}
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 
-	var settings []*edgepb.ManagedSetting
+	var (
+		settings   []*edgepb.ManagedSetting
+		unreadable []Unreadable
+	)
 	for _, e := range entries {
 		id, ok := strings.CutSuffix(e.Name(), _ext)
 		if !ok || checkId(id) != nil {
@@ -79,13 +86,14 @@ func (d *dir) list() ([]*edgepb.ManagedSetting, error) {
 
 		m, err := d.read(id)
 		if err != nil {
-			return nil, err
+			unreadable = append(unreadable, Unreadable{Id: id, Err: err})
+			continue
 		}
 
 		settings = append(settings, m)
 	}
 
-	return settings, nil
+	return settings, unreadable, nil
 }
 
 func (d *dir) file(id string) string {
@@ -131,11 +139,11 @@ func (d *dir) Put(_ context.Context, m *edgepb.ManagedSetting,
 	}
 
 	stored := &edgepb.ManagedSetting{
-		Setting: m.GetSetting(), Revision: expected + 1,
+		Setting: m.GetSetting(), Revision: d.next(expected),
 		UpdatedAt: m.GetUpdatedAt(), UpdatedBy: m.GetUpdatedBy(),
 	}
 
-	data, err := proxyconfig.MarshalMessage(stored)
+	data, err := encode(stored)
 	if err != nil {
 		return 0, err
 	}
@@ -148,13 +156,40 @@ func (d *dir) Put(_ context.Context, m *edgepb.ManagedSetting,
 	return stored.GetRevision(), nil
 }
 
-// check fails unless expected is the revision stored of id.
-func (d *dir) check(id string, expected uint64) error {
-	cur, err := d.read(id)
+// next the revision of a write over current. It is the time in milliseconds,
+// so that the one of a setting deleted then created again is past the ones an
+// edge, or a client, may still have; and it grows even if the clock does not.
+func (d *dir) next(current uint64) uint64 {
+	now := uint64(max(time.Now().UnixMilli(), 0))
+	d.last = max(now, d.last+1, current+1)
+
+	return d.last
+}
+
+// encode m for its file, once it reads back from it: a file that does not
+// would be lost to the edge.
+func encode(m *edgepb.ManagedSetting) ([]byte, error) {
+	data, err := proxyconfig.MarshalMessage(m)
 	if err != nil {
-		return err
+		return nil, err
 	}
 
+	back := &edgepb.ManagedSetting{}
+	if err := proxyconfig.UnmarshalMessage(data, back); err != nil {
+		return nil, fmt.Errorf("%w: %v", errNotKept, err)
+	}
+
+	if !proto.Equal(back, m) {
+		return nil, errNotKept
+	}
+
+	return data, nil
+}
+
+// check fails unless expected is the revision stored of id: 0 for one that
+// cannot be read, as for none.
+func (d *dir) check(id string, expected uint64) error {
+	cur, _ := d.read(id)
 	if cur.GetRevision() != expected {
 		return ErrConflict
 	}
@@ -212,12 +247,13 @@ func (d *dir) notify() {
 	d.changed = make(chan struct{})
 }
 
-func (d *dir) Watch(ctx context.Context, fn func([]*edgepb.ManagedSetting)) {
+func (d *dir) Watch(ctx context.Context, fn WatchFunc) {
 	// closed: the first read waits for nothing
 	next := make(chan struct{})
 	close(next)
 
-	follow(ctx, d.retry, func() ([]*edgepb.ManagedSetting, error) {
+	follow(ctx, d.retry, func() ([]*edgepb.ManagedSetting, []Unreadable,
+		error) {
 		d.wait(ctx, next)
 
 		d.mu.Lock()

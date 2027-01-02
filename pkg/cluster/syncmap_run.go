@@ -126,7 +126,8 @@ func (m *SyncMap[T, PT]) reconcileEvery(ctx context.Context, r *remote) {
 }
 
 // reconcile takes the records of the DMap newer than the local ones,
-// then writes back the local ones the DMap lacks or holds older.
+// then writes back the local ones the DMap lacks, holds older or without
+// all their parts.
 func (m *SyncMap[T, PT]) reconcile(ctx context.Context, r *remote) error {
 	stored, err := m.pull(ctx, r)
 	if err != nil {
@@ -138,7 +139,8 @@ func (m *SyncMap[T, PT]) reconcile(ctx context.Context, r *remote) error {
 			return true
 		}
 
-		if s, ok := stored[key]; !ok || e.newer(s) {
+		if s, ok := stored.records[key]; !ok || e.newer(s) ||
+			e.version == s.version && !stored.whole(key) {
 			if err := m.put(ctx, r, key, e.record); err != nil {
 				szlog.Warnf("sync %s: repair %s: %v", m.name, key, err)
 			}
@@ -147,22 +149,27 @@ func (m *SyncMap[T, PT]) reconcile(ctx context.Context, r *remote) error {
 		return ctx.Err() == nil
 	})
 
+	m.dropParts(ctx, r, stored)
+
 	return nil
 }
 
-// pull applies every record of the DMap and returns them by key.
+// pull applies every record of the DMap and returns what it holds.
 func (m *SyncMap[T, PT]) pull(
 	ctx context.Context, r *remote,
-) (map[string]record, error) {
+) (*contents, error) {
 	it, err := r.dmap.Scan(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("sync %s: scan: %w", m.name, err)
 	}
 	defer it.Close()
 
-	stored := make(map[string]record)
+	stored := newContents()
 	for it.Next() {
 		key := it.Key()
+		if stored.addPart(key) {
+			continue
+		}
 
 		rec, err := m.get(ctx, r, key)
 		if err != nil {
@@ -170,13 +177,45 @@ func (m *SyncMap[T, PT]) pull(
 		}
 
 		// the version is all reconcile compares
-		stored[key] = record{version: rec.version, origin: rec.origin}
-		if err := m.take(key, rec); err != nil {
+		stored.records[key] = record{version: rec.version,
+			origin: rec.origin, parts: rec.parts}
+		if err := m.takeStored(ctx, r, key, rec); err != nil {
 			szlog.Warnf("sync %s: pull %s: %v", m.name, key, err)
 		}
 	}
 
 	return stored, nil
+}
+
+// takeStored is take for rec, a record of the DMap: its parts are read only
+// when it is newer.
+func (m *SyncMap[T, PT]) takeStored(
+	ctx context.Context, r *remote, key string, rec record,
+) error {
+	if cur, ok := m.local.Load(key); ok && !rec.newer(cur.record) {
+		return nil
+	}
+
+	rec, err := joinParts(ctx, r.dmap, key, rec)
+	if err != nil {
+		return err
+	}
+
+	return m.take(key, rec)
+}
+
+// dropParts deletes the parts of the values stored replaced: another node
+// that still reads one gets the newer value at its next reconcile.
+func (m *SyncMap[T, PT]) dropParts(
+	ctx context.Context, r *remote, stored *contents,
+) {
+	for _, key := range stored.replaced() {
+		if _, err := r.dmap.Delete(ctx, key); err != nil {
+			szlog.Warnf("sync %s: delete a part: %v", m.name, err)
+
+			return
+		}
+	}
 }
 
 // take applies rec to key if it is newer, decoding it only then; apply
