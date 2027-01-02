@@ -176,14 +176,15 @@ type refusedPut struct {
 	want codes.Code
 }
 
+// edit a setting changed by fn.
+func edit(fn func(*edgepb.Setting)) *edgepb.Setting {
+	s := siteSetting("shop")
+	fn(s)
+
+	return s
+}
+
 func refusedPuts() []refusedPut {
-	edit := func(fn func(*edgepb.Setting)) *edgepb.Setting {
-		s := siteSetting("shop")
-		fn(s)
-
-		return s
-	}
-
 	return []refusedPut{
 		{"none", nil, codes.InvalidArgument},
 		{"no namespace", edit(func(s *edgepb.Setting) {
