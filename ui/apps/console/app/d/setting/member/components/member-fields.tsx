@@ -7,6 +7,7 @@ import { useTranslations } from 'next-intl';
 import type { Member } from '@sentinez/proto/sentinez/apps/platform/v1/model';
 import { Role } from '@sentinez/proto/sentinez/types/v1/known';
 import type { PartnerAccess } from '@sentinez/proto/sentinez/types/v1/model';
+import { SENTINEZ_TENANT_ID } from '@/lib/const';
 import { PartnerAccessFields } from './partner-access-fields';
 
 export interface MemberFormValue {
@@ -32,14 +33,17 @@ export const ROLE_KEY: Record<Role, string> = {
   [Role.UNRECOGNIZED]: 'unknown',
 };
 
-// Roles a tenant can grant; super admin is a platform role
-const ASSIGNABLE_ROLES = [
+// Roles a tenant can grant
+const TENANT_ROLES = [
   Role.ROLE_ADMIN,
   Role.ROLE_LEADER,
   Role.ROLE_MEMBER,
   Role.ROLE_ASSOCIATE,
   Role.ROLE_PARTNER,
 ];
+
+// The tenant that runs the platform alone has super admins
+const SENTINEZ_ROLES = [Role.ROLE_SUPER_ADMIN, ...TENANT_ROLES];
 
 // Loose check before the lookup; the backend matches the exact address
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -86,17 +90,22 @@ export function validateMemberRoles(roles: Role[], t: ValidationTranslator): str
 
 export function MemberFields({
   value,
+  tenantId,
   onChange,
   idPrefix,
   emailReadOnly = false,
 }: {
   value: MemberFormValue;
+  /** The tenant of the member: it tells the roles there are */
+  tenantId: string;
   onChange: (patch: Partial<MemberFormValue>) => void;
   idPrefix: string;
   emailReadOnly?: boolean;
 }) {
   const t = useTranslations('Members');
   const te = useTranslations('Enum');
+  const sentinez = tenantId === SENTINEZ_TENANT_ID;
+  const assignable = sentinez ? SENTINEZ_ROLES : TENANT_ROLES;
 
   // an integration is a partner and nothing else
   const toggleRole = (role: Role, checked: boolean) => {
@@ -105,7 +114,7 @@ export function MemberFields({
     );
     onChange({
       roles: checked
-        ? ASSIGNABLE_ROLES.filter((r) => r === role || others.includes(r))
+        ? assignable.filter((r) => r === role || others.includes(r))
         : value.roles.filter((r) => r !== role),
     });
   };
@@ -130,7 +139,8 @@ export function MemberFields({
 
       <div className="grid gap-3">
         <Label>{t('roles')}</Label>
-        {ASSIGNABLE_ROLES.map((role) => {
+        {sentinez && <p className="text-sm text-muted-foreground">{t('sentinezRoles')}</p>}
+        {assignable.map((role) => {
           const key = ROLE_KEY[role];
           const id = `${idPrefix}-role-${key}`;
           return (

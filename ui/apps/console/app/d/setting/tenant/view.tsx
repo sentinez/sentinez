@@ -10,6 +10,7 @@ import { useApi } from '@/hooks/use-api';
 import { useTenantId } from '@/hooks/use-tenant-id';
 import { useTenants } from '@/hooks/use-tenants';
 import { getTenant } from '@/lib/api/platform';
+import { SENTINEZ_TENANT_ID } from '@/lib/const';
 import { Link } from '@/lib/navigation';
 
 import { DangerCard, OverviewCard, ProfileCard } from './cards';
@@ -48,7 +49,8 @@ export default function View() {
             {/* keyed: another tenant starts from its own name and description */}
             <ProfileCard key={tenant.id} tenant={tenant} onSaved={onSaved} />
             <OverviewCard tenant={tenant} />
-            <DangerCard tenant={tenant} />
+            {/* the tenant that runs the platform is never deleted */}
+            {tenant.id !== SENTINEZ_TENANT_ID && <DangerCard tenant={tenant} />}
           </>
         ) : (
           <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed p-10 text-center">

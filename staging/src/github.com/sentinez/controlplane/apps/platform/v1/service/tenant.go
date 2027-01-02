@@ -149,6 +149,30 @@ func (svc *Service) createTenantWithOwner(ctx context.Context,
 	return created, nil
 }
 
+// EnsureSentinezTenant creates the tenant that runs the platform when it is
+// missing, without a member: the admin site adds them.
+func (svc *Service) EnsureSentinezTenant(ctx context.Context) error {
+	_, err := svc.tenant.Get(ctx, authz.SentinezTenantId)
+	if err == nil {
+		return nil
+	}
+	if !szerror.IsNotFound(err) {
+		return fmt.Errorf("tenant.Get: %w", err)
+	}
+
+	// an upsert: another apiserver may be starting too
+	err = svc.tenant.Upsert(ctx, &platformpb.Tenant{
+		Id:   authz.SentinezTenantId,
+		Name: "sentinez",
+		Plan: typepb.Plan_PLAN_PRO,
+	})
+	if err != nil {
+		return fmt.Errorf("tenant.Upsert: %w", err)
+	}
+
+	return nil
+}
+
 // _tenantUpdatable the fields of a tenant UpdateTenant writes.
 var _tenantUpdatable = []string{
 	platformpb.Tenant_Name, platformpb.Tenant_Description,
@@ -198,7 +222,8 @@ func (svc *Service) UpdateTenant(ctx context.Context,
 	return &platformpb.UpdateTenantResponse{}, nil
 }
 
-// DeleteTenant implements platformpb.PlatformServiceServer.
+// DeleteTenant implements platformpb.PlatformServiceServer. The tenant that
+// runs the platform stays.
 func (svc *Service) DeleteTenant(ctx context.Context,
 	req *platformpb.DeleteTenantRequest,
 ) (*platformpb.DeleteTenantResponse, error) {
@@ -206,6 +231,11 @@ func (svc *Service) DeleteTenant(ctx context.Context,
 	err := svc.authz.RequireTenant(ctx, req.GetId())
 	if err != nil {
 		return nil, err
+	}
+
+	if req.GetId() == authz.SentinezTenantId {
+		return nil, szerror.StatusForbiddenF(
+			"tenant %s runs the platform: it can not be deleted", req.GetId())
 	}
 
 	if _, err = svc.getTenant(ctx, req.GetId()); err != nil {

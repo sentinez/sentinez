@@ -197,7 +197,7 @@ export function OverviewCard({ tenant }: { tenant: Tenant }) {
   const tc = useTranslations('Common');
   const format = useFormatter();
   const planLabel = usePlanLabel();
-  const domains = useApi(listResources, { page: COUNT_PAGE });
+  const domains = useApi(listResources, { page: COUNT_PAGE, tenantIds: [tenant.id] });
   const members = useApi(listMembers, { page: COUNT_PAGE, tenantIds: [tenant.id] });
   const na = tc('notAvailable');
   const dateOf = (date?: Date) =>

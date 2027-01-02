@@ -71,7 +71,7 @@
           },
           {
             "name": "tenantIds",
-            "description": "tenant_id of the rows, any of them; none means every tenant of the\ncaller.",
+            "description": "tenant_id of the rows, any of them; none means every tenant of the\ncaller. Required from a member of tnt_sentinez, who reads them all.",
             "in": "query",
             "required": false,
             "type": "array",
@@ -285,7 +285,7 @@
           "items": {
             "type": "string"
           },
-          "description": "tenant_ids of the notifications, any of them; none means every tenant of\nthe caller."
+          "description": "tenant_ids of the notifications, any of them; none means every tenant of\nthe caller. Required from a member of tnt_sentinez, who reads them all."
         }
       }
     },

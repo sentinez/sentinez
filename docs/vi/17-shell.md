@@ -43,7 +43,8 @@ SZ_TLS_CERT=deploy/certs/internal/sentinez.apps.apiserver.pem
 SZ_TLS_KEY=deploy/certs/internal/sentinez.apps.apiserver-key.pem
 ```
 
-Đăng nhập console bằng tài khoản super admin và mở Vận hành > Shell. Một edge
+Đăng nhập console bằng tài khoản super admin, chọn tenant `sentinez` và mở
+Vận hành > Shell. Một edge
 có trong danh sách khi nó có `SZ_CONSUL_URI` và `SZ_EDGE_ADVERTISE_ADDRESS`, là
 `host:port` mà szshell dùng để tới gRPC service của edge.
 
@@ -92,7 +93,7 @@ do) từ szshell.
 
 | Lớp | Rào chắn |
 |---|---|
-| Người dùng | `ROLE_SUPER_ADMIN` hoặc `SZ_ADMIN_USERNAME`, do API server kiểm tra. szshell chỉ nhận lời gọi mang chứng chỉ `sentinez.apps.apiserver` |
+| Người dùng | `ROLE_SUPER_ADMIN` trong `tnt_sentinez` hoặc `SZ_ADMIN_USERNAME`, do API server kiểm tra. szshell chỉ nhận lời gọi mang chứng chỉ `sentinez.apps.apiserver` |
 | Edge | Relay chỉ chuyển tiếp `Status`, `ListSettings`, `GetSetting` và dry run của `PutSetting`; edge kiểm tra lại đúng như vậy với chứng chỉ `sentinez.apps.shell`. Giá trị các header gửi upstream bị che thành `REDACTED` ([16.5](16-szctl.md#165-quyền-truy-cập)) |
 | Bí mật | Không có gì trong container: chứng chỉ nằm lại ở szshell |
 | Mạng | Mỗi shell một mạng riêng, không có đường ra: không Internet, không Consul, không edge hay shell khác. Container chỉ tới được relay, tên là `edge`: 8443 (gRPC) và 7443 (HTTPS) |
@@ -125,8 +126,8 @@ Khi chạy production:
 
 ## 17.5 Giới hạn đã biết
 
-- **Super admin của bất kỳ tenant nào cũng đọc được setting của mọi tenant**
-  trên edge. Đừng cấp `ROLE_SUPER_ADMIN` cho khách hàng.
+- **Super admin đọc được setting của mọi tenant** trên edge. Đó là các member
+  của `tnt_sentinez` có vai trò này: đừng thêm khách hàng vào tenant đó.
 - Thu hồi role không cắt shell đang mở; shell đó tự hết trong vòng một giờ.
 - Không có home được lưu lại và không quay lại được shell cũ: mất mạng thì mở
   shell mới.

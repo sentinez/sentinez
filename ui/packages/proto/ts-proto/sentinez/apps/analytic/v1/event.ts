@@ -635,7 +635,10 @@ export interface ListAuditLogsRequest {
   page?:
     | Pages
     | undefined;
-  /** Tenants of the logs, any of them; all those of the caller when empty. */
+  /**
+   * Tenants of the logs, any of them; all those of the caller when empty.
+   * Required from a member of tnt_sentinez, who reads them all.
+   */
   tenantIds: string[];
   /** Resources of the logs, any of them; all when empty. */
   resourceIds: string[];
@@ -665,7 +668,10 @@ export interface ListAuditLogsResponse {
 
 export interface GetAuditLogHistogramRequest {
   resolution: HistogramResolution;
-  /** Tenants of the logs, any of them; all those of the caller when empty. */
+  /**
+   * Tenants of the logs, any of them; all those of the caller when empty.
+   * Required from a member of tnt_sentinez, who reads them all.
+   */
   tenantIds: string[];
   /** Resources of the logs, any of them; all when empty. */
   resourceIds: string[];
@@ -705,7 +711,10 @@ export interface GetAuditLogHistogramResponse {
 }
 
 export interface GetAuditLogTopValuesRequest {
-  /** Tenants of the logs, any of them; all those of the caller when empty. */
+  /**
+   * Tenants of the logs, any of them; all those of the caller when empty.
+   * Required from a member of tnt_sentinez, who reads them all.
+   */
   tenantIds: string[];
   /** Resources of the logs, any of them; all when empty. */
   resourceIds: string[];

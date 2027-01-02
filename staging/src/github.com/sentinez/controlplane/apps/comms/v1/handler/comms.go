@@ -163,11 +163,12 @@ func (c *Comms) follow(ctx context.Context, sub *subscription,
 
 // ListNotifications lists the notifications of the tenants of the caller,
 // of those of tenant_ids among them when set, and counts those it has not
-// read; the admin site lists those of any tenant, and has no read state.
+// read; the admin site lists those of any tenant, and has no read state. The
+// read state is kept by tenant: a caller of every tenant names them.
 func (c *Comms) ListNotifications(ctx context.Context,
 	req *commspb.ListNotificationsRequest,
 ) (*commspb.ListNotificationsResponse, error) {
-	req, ok, err := authz.ScopedTenants(ctx, c.authz, req)
+	req, ok, err := authz.ScopedNamedTenants(ctx, c.authz, req)
 	if err != nil || !ok {
 		return &commspb.ListNotificationsResponse{}, err
 	}
@@ -193,11 +194,12 @@ func (c *Comms) ListNotifications(ctx context.Context,
 }
 
 // MarkNotificationsRead marks read, for the caller, the notifications stored
-// so far of its tenants, of those of tenant_ids among them when set.
+// so far of its tenants, of those of tenant_ids among them when set; a
+// caller of every tenant names them.
 func (c *Comms) MarkNotificationsRead(ctx context.Context,
 	req *commspb.MarkNotificationsReadRequest,
 ) (*commspb.MarkNotificationsReadResponse, error) {
-	req, ok, err := authz.ScopedTenants(ctx, c.authz, req)
+	req, ok, err := authz.ScopedNamedTenants(ctx, c.authz, req)
 	if err != nil || !ok {
 		return &commspb.MarkNotificationsReadResponse{}, err
 	}

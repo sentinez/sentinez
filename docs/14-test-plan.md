@@ -176,7 +176,7 @@ because later tests reuse the state that earlier ones create.
 | API-08 | Upload a CA certificate to a resource | Stored sealed: the PEM is not readable in the table. It reads back through the API |
 | API-09 | Update a resource, then open the activity page | An audit entry shows the caller and the changed fields |
 | API-10 | Call a PORTAL/ADMIN endpoint without a token, then with an expired one | `401` |
-| API-11 | `POST /platform/edge/cluster` as `SZ_ADMIN_USERNAME`, as a user with `ROLE_SUPER_ADMIN` in a tenant, then as a tenant admin | The first two create the cluster, the third gets `403`. Every signed-in user lists it (`GET /platform/edge/clusters`) |
+| API-11 | `POST /platform/edge/cluster` as `SZ_ADMIN_USERNAME`, as a user with `ROLE_SUPER_ADMIN` in `tnt_sentinez`, then as a tenant admin | The first two create the cluster, the third gets `403`. Every signed-in user lists it (`GET /platform/edge/clusters`) |
 | API-12 | `PUT /platform/edge/route` for a domain: weighted targets summing to 90, then to 100; then `DELETE /platform/edge/cluster` of a targeted cluster | `400` for 90, the route is stored for 100; the delete is refused while the route targets the cluster |
 | API-13 | `GET /platform/edge/nodes` and `POST /platform/edge/shell` as a super admin, then as a tenant member | The running edges, a URL and a ticket; `403` for the member. The audit log has both |
 | API-14 | Stop `szshell`, or unset `SZ_SHELL_URI`, then open a shell | `503`; the other endpoints work |

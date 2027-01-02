@@ -437,6 +437,7 @@ message GetEgressLatencyResponse {
 message ListAuditLogsRequest {
   sentinez.types.v1.Pages page = 1;
   // Tenants of the logs, any of them; all those of the caller when empty.
+  // Required from a member of tnt_sentinez, who reads them all.
   repeated string tenant_ids = 2;
   // Resources of the logs, any of them; all when empty.
   repeated string resource_ids = 3;
@@ -461,6 +462,7 @@ message ListAuditLogsResponse {
 message GetAuditLogHistogramRequest {
   sentinez.types.v1.HistogramResolution resolution = 1;
   // Tenants of the logs, any of them; all those of the caller when empty.
+  // Required from a member of tnt_sentinez, who reads them all.
   repeated string tenant_ids = 2;
   // Resources of the logs, any of them; all when empty.
   repeated string resource_ids = 3;
@@ -491,6 +493,7 @@ message GetAuditLogHistogramResponse {
 
 message GetAuditLogTopValuesRequest {
   // Tenants of the logs, any of them; all those of the caller when empty.
+  // Required from a member of tnt_sentinez, who reads them all.
   repeated string tenant_ids = 1;
   // Resources of the logs, any of them; all when empty.
   repeated string resource_ids = 2;

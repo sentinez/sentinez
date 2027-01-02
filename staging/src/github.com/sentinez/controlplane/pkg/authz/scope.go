@@ -59,6 +59,16 @@ func ScopedTenants[R TenantScoped](ctx context.Context, a *Authorizer, req R,
 	return withIds(req, _tenantIds, scope, err)
 }
 
+// ScopedNamedTenants is ScopedTenants for a call that needs the ids of the
+// tenants, not only a filter on them: InvalidArgument for a caller of every
+// tenant that names none, but the admin site.
+func ScopedNamedTenants[R TenantScoped](ctx context.Context, a *Authorizer,
+	req R) (R, bool, error) {
+	scope, err := a.namedTenants(ctx, req.GetTenantIds())
+
+	return withIds(req, _tenantIds, scope, err)
+}
+
 // Tenantless is a TenantScoped request that may ask for the rows of no
 // tenant instead, with its without_tenant field.
 type Tenantless interface {
@@ -66,14 +76,14 @@ type Tenantless interface {
 	GetWithoutTenant() bool
 }
 
-// ScopedTenantless is ScopedTenants, but a request without tenant asks for
-// the rows of no tenant, which only the admin site sees: its
+// ScopedTenantless is ScopedNamedTenants, but a request without tenant asks
+// for the rows of no tenant, which only the admin site sees: its
 // tenant_ids is then the empty id alone; PermissionDenied for any other
-// caller.
+// caller. The tenants are named, as no filter would match those rows too.
 func ScopedTenantless[R Tenantless](ctx context.Context, a *Authorizer,
 	req R) (R, bool, error) {
 	if !req.GetWithoutTenant() {
-		return ScopedTenants(ctx, a, req)
+		return ScopedNamedTenants(ctx, a, req)
 	}
 
 	scope, err := a.noTenant(ctx)

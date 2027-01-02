@@ -291,14 +291,22 @@ one on another plan.
 
 - Roles rank `SUPER_ADMIN` > `ADMIN` > `LEADER` > `MEMBER` > `ASSOCIATE` >
   `PARTNER`. The `ADMIN` site does anything.
+- **The tenant `tnt_sentinez`** (`authz.SentinezTenantId`) runs the platform.
+  szapiserver creates it at startup, and it cannot be deleted. The role of a
+  member there holds in every tenant: an `ASSOCIATE` reads them all, an
+  `ADMIN` manages them all. It alone has super admins: `SUPER_ADMIN` cannot be
+  given in another tenant, and does nothing there. Only the `ADMIN` site adds,
+  changes or removes its members.
 - A caller outside a tenant gets `NotFound`, so it learns nothing of the
   tenant; one inside it without the role gets `PermissionDenied`.
-- A member can only be given a role up to the caller's own, never
-  `SUPER_ADMIN` (only the `ADMIN` site gives it), and a tenant
+- A member can only be given a role up to the caller's own, and a tenant
   cannot lose its last admin.
 - Lists are limited to the tenants/resources of the caller (`TenantIds`,
   `ResourceIds`, `Scoped`). A caller with nothing to see gets an empty list
-  without a query: an empty filter would match everything.
+  without a query: an empty filter would match everything. A member of
+  `tnt_sentinez` is not limited, but names the tenants of the audit logs
+  (those of no tenant are for the `ADMIN` site) and of the notifications
+  (read or not tenant by tenant) it asks for: `ScopedNamedTenants`.
 - Security rules take the tenant of their resource, not the one of the
   request.
 
@@ -549,7 +557,7 @@ edge nodes at one location: `name`, `region` (`NA`, `EU`, `APAC`), `city`,
 healthy when created without one), `nodes` and the `anycast` addresses DNS
 answers for it. The clusters belong to no tenant: every signed-in caller
 reads them, but only a super admin writes them, that is the admin control
-plane or a user holding `ROLE_SUPER_ADMIN` in any tenant
+plane or a member of `tnt_sentinez` with `ROLE_SUPER_ADMIN`
 (the `roles` of these RPCs).
 
 A `DomainRoute` (table `platform.domainroutes`, `targets` as JSONB) is how DNS
@@ -1356,7 +1364,7 @@ stores the notifications of the tenants and pushes them to the console.
 | `repos/notifications` (`notificationrepo.INotification`) | Table `comms.notifications`: `commspb.Notification` (`Metadata` flattened, `id` prefix `ntf_`, `event` = `notify.v1.Notification` flattened to `event_title`, `event_noti_type`, `event_message`, `tenant_id`), index `(tenant_id, metadata_created_at)`. `List` always returns the newest first, paged or not. `Create` sets the id and both times, so the returned notification carries them |
 | `handler.Hub` | In-memory fan-out: each subscriber has a tenant filter and a buffer of 16; a full subscriber loses notifications rather than block `Publish` |
 | `Notify` (gRPC only, no REST route, `SITE_SERVICE` only) | `NotifyRequest{tenant_id, event}`, both required (`tenant_id` prefixed `tnt_`), checked by protovalidate, else `InvalidArgument`. Stores a `Notification{tenant_id, event}`, then publishes it to the hub and returns it; nothing is pushed when the store fails. A user token gets `PermissionDenied`, no token `Unauthenticated`. Called by the cron jobs of the apiserver process ([Cron](#cron-periodic-jobs)) |
-| `ListNotifications` (`GET /comms/notifications`, PORTAL/ADMIN) | `authz.ScopedTenants`: the tenants of the caller, `tenant_ids` among them when set; a caller of no tenant gets an empty list without a query; the admin plane sees every tenant. `unread` counts those the caller has not read, 0 for the admin site |
+| `ListNotifications` (`GET /comms/notifications`, PORTAL/ADMIN) | `authz.ScopedNamedTenants`: the tenants of the caller, `tenant_ids` among them when set; a caller of no tenant gets an empty list without a query; the admin plane sees every tenant. `unread` counts those the caller has not read, 0 for the admin site |
 | `MarkNotificationsRead` (`POST /comms/notifications/read`, PORTAL) | Marks read, for the caller alone, the notifications stored so far of its tenants, of `tenant_ids` among them when set |
 | `ServerStreamNotification` (gRPC server stream, PORTAL/ADMIN) | Subscribes to the hub with the tenants of the caller (`authz.TenantIds`, narrowed to `tenant_ids`), read again every minute (`_scopeInterval`), the stream ending when they cannot be; sends its headers once subscribed, then each matching notification. A caller of no tenant keeps an idle stream. The apiserver relays it as SSE ([6.1](06-gateway.md#notification-stream-sse)) |
 

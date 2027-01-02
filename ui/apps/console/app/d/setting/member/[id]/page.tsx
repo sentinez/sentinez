@@ -16,6 +16,7 @@ import {
 import { getMember, updateMember } from '@/lib/api/platform';
 import { GetUser } from '@/lib/api/iam/user';
 import { PageLayout, PageLayoutContent, PageLayoutHeader } from '@/components/page-layout';
+import { useManagesMembers } from '@/hooks/use-manages-members';
 import { useEffect, useState } from 'react';
 
 /** The member's user as shown above the form */
@@ -24,6 +25,7 @@ interface Profile {
   /** Avatar seed */
   seed: string;
   email: string;
+  tenantId: string;
 }
 
 export default function EditMemberPage() {
@@ -33,7 +35,13 @@ export default function EditMemberPage() {
   const router = useRouter();
   const { id } = useParams<{ id: string }>();
   const [form, setForm] = useState<MemberFormValue | null>(null);
-  const [profile, setProfile] = useState<Profile>({ name: '', seed: '', email: '' });
+  const [profile, setProfile] = useState<Profile>({
+    name: '',
+    seed: '',
+    email: '',
+    tenantId: '',
+  });
+  const manages = useManagesMembers(profile.tenantId);
   const [saving, setSaving] = useState(false);
   const patchForm = (patch: Partial<MemberFormValue>) =>
     setForm((f) => (f ? { ...f, ...patch } : f));
@@ -54,6 +62,7 @@ export default function EditMemberPage() {
           // same seed as the member list and the user menu
           seed: user?.fullName || member.userId,
           email: user?.email ?? '',
+          tenantId: member.tenantId,
         });
         setForm(memberFormOf(member, user?.email ?? ''));
       } catch {
@@ -92,9 +101,11 @@ export default function EditMemberPage() {
     <PageLayout>
       <PageLayoutHeader title={t('editTitle', { name: profile.name })} subtitle={t('editSubtitle')}>
         <div className="flex justify-start gap-2">
-          <Button disabled={saving} onClick={handleSave}>
-            {saving ? tc('saving') : tc('save')}
-          </Button>
+          {manages && (
+            <Button disabled={saving} onClick={handleSave}>
+              {saving ? tc('saving') : tc('save')}
+            </Button>
+          )}
           <Button variant="secondary" onClick={() => router.back()}>
             {tc('cancel')}
           </Button>
@@ -110,7 +121,13 @@ export default function EditMemberPage() {
             )}
           </div>
         </div>
-        <MemberFields value={form} onChange={patchForm} idPrefix="edit" emailReadOnly />
+        <MemberFields
+          value={form}
+          tenantId={profile.tenantId}
+          onChange={patchForm}
+          idPrefix="edit"
+          emailReadOnly
+        />
       </PageLayoutContent>
     </PageLayout>
   );

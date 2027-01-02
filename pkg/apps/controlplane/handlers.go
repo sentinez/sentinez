@@ -19,6 +19,7 @@ package controlplane
 
 import (
 	"context"
+	"fmt"
 
 	"github.com/sentinez/common/szlog"
 	analyticfac "github.com/sentinez/controlplane/apps/analytic/v1/factory"
@@ -152,6 +153,11 @@ func importedServices(ctx context.Context,
 	platform, err := platformfac.NewDefaultService(ctx, conf)
 	if err != nil {
 		return nil, err
+	}
+
+	// without it no one can be made a super admin
+	if err = platform.EnsureSentinezTenant(ctx); err != nil {
+		return nil, fmt.Errorf("sentinez tenant: %w", err)
 	}
 
 	svc := &services{security: security, delivery: delivery, platform: platform}

@@ -22,7 +22,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"maps"
 	"slices"
 
 	"github.com/sentinez/common/szerror"
@@ -69,7 +68,8 @@ type Scope struct {
 // The admin site may do anything. Any other caller acts through
 // its memberships: the x_method option of the called method (see
 // [WithMethod]) says which roles, and which partners, may call it. They are
-// read from the database on every call, so a change applies at once.
+// read from the database on every call, so a change applies at once. A
+// member of [SentinezTenantId] acts in every tenant as in its own.
 type Authorizer struct {
 	members   MemberLister
 	resources ResourceReader
@@ -125,7 +125,7 @@ func (a *Authorizer) rankIn(ctx context.Context, auth *headers.Auth,
 
 	auditowner.Set(ctx, tenantId, "")
 	if auth.IsAdmin() {
-		return perms.Rank(typepb.Role_ROLE_SUPER_ADMIN), nil
+		return perms.Rank(_superAdmin), nil
 	}
 
 	members, err := a.membersIn(ctx, auth, tenantId)
@@ -214,7 +214,8 @@ func (a *Authorizer) RequireOwner(ctx context.Context,
 
 // RequireGrant fails unless the caller may give roles to a member of the
 // tenant: it may call the method there, and may not give a role above its
-// own nor the super admin role, which only the admin site gives.
+// own. Only the admin site gives the super admin role, and changes the
+// members of SentinezTenantId, who act in every tenant.
 func (a *Authorizer) RequireGrant(ctx context.Context, tenantId string,
 	roles []typepb.Role) error {
 
@@ -228,9 +229,17 @@ func (a *Authorizer) RequireGrant(ctx context.Context, tenantId string,
 		return notFoundTenant(err, tenantId)
 	}
 
+	if auth.IsAdmin() {
+		return nil
+	}
+
+	if tenantId == SentinezTenantId {
+		return szerror.StatusForbiddenF(
+			"only the admin site changes the members of tenant %s", tenantId)
+	}
+
 	for _, role := range roles {
-		if role == typepb.Role_ROLE_SUPER_ADMIN && !auth.IsAdmin() ||
-			perms.Rank(role) > rank {
+		if role == _superAdmin || perms.Rank(role) > rank {
 
 			return szerror.StatusForbiddenF("role %s can not be given", role)
 		}
@@ -244,33 +253,64 @@ func (a *Authorizer) RequireGrant(ctx context.Context, tenantId string,
 func (a *Authorizer) TenantIds(ctx context.Context, requested []string,
 ) (Scope, error) {
 
+	tenantIds, all, err := a.grantedTenants(ctx)
+	if err != nil {
+		return Scope{}, err
+	}
+
+	if all {
+		return Scope{Ids: requested}, nil
+	}
+
+	return narrow(requested, tenantIds), nil
+}
+
+// grantedTenants returns the tenants where the caller may call the method;
+// all tells that it may in every one, and no id is then returned.
+func (a *Authorizer) grantedTenants(ctx context.Context,
+) (ids []string, all bool, err error) {
+	auth, err := headers.GetAuth(ctx)
+	if err != nil {
+		return nil, false, err
+	}
+
+	if auth.IsAdmin() {
+		return nil, true, nil
+	}
+
+	members, err := a.membersOf(ctx, auth)
+	if err != nil {
+		return nil, false, err
+	}
+
+	members = granted(methodOf(ctx), members)
+	if reachesAll(members) {
+		return nil, true, nil
+	}
+
+	return tenantsOf(members), false, nil
+}
+
+// namedTenants is TenantIds that leaves the scope open for the admin site
+// only: another caller of every tenant names those it asks for.
+func (a *Authorizer) namedTenants(ctx context.Context, requested []string,
+) (Scope, error) {
+	scope, err := a.TenantIds(ctx, requested)
+	if err != nil || scope.None || len(scope.Ids) != 0 {
+		return scope, err
+	}
+
 	auth, err := headers.GetAuth(ctx)
 	if err != nil {
 		return Scope{}, err
 	}
 
-	if auth.IsAdmin() {
-		return Scope{Ids: requested}, nil
+	if !auth.IsAdmin() {
+		return Scope{}, szerror.StatusInvalidArgumentF(
+			"tenant_ids is required")
 	}
 
-	own, err := a.grantedTenants(ctx, auth)
-	if err != nil {
-		return Scope{}, err
-	}
-
-	return narrow(requested, own), nil
-}
-
-// grantedTenants returns the tenants where the caller may call the method.
-func (a *Authorizer) grantedTenants(ctx context.Context,
-	auth *headers.Auth) ([]string, error) {
-
-	members, err := a.membersOf(ctx, auth)
-	if err != nil {
-		return nil, err
-	}
-
-	return tenantsOf(granted(methodOf(ctx), members)), nil
+	return scope, nil
 }
 
 // noTenant is the scope of the rows of no tenant, the empty tenant id,
@@ -294,18 +334,13 @@ func (a *Authorizer) noTenant(ctx context.Context) (Scope, error) {
 func (a *Authorizer) ResourceIds(ctx context.Context, requested []string,
 ) (Scope, error) {
 
-	auth, err := headers.GetAuth(ctx)
+	tenantIds, all, err := a.grantedTenants(ctx)
 	if err != nil {
 		return Scope{}, err
 	}
 
-	if auth.IsAdmin() {
+	if all {
 		return Scope{Ids: requested}, nil
-	}
-
-	tenantIds, err := a.grantedTenants(ctx, auth)
-	if err != nil {
-		return Scope{None: true}, err
 	}
 
 	if len(tenantIds) == 0 {
@@ -326,36 +361,44 @@ func (a *Authorizer) ResourceIds(ctx context.Context, requested []string,
 	return narrow(requested, own), nil
 }
 
-// CoMemberUserIds returns the ids of the users sharing a tenant with the
-// caller, itself included.
-func (a *Authorizer) CoMemberUserIds(ctx context.Context) ([]string, error) {
+// UserIds limits requested, which names a user at least, to the users the
+// caller sees: itself and the ones sharing a tenant with it, or any for a
+// member of SentinezTenantId, unless it is a partner there.
+func (a *Authorizer) UserIds(ctx context.Context, requested []string,
+) (Scope, error) {
 	auth, err := headers.GetAuth(ctx)
 	if err != nil {
-		return nil, err
-	}
-
-	userId, err := auth.RequireUser()
-	if err != nil {
-		return nil, err
+		return Scope{}, err
 	}
 
 	own, err := a.membersOf(ctx, auth)
-	if err != nil || len(own) == 0 {
-		return []string{userId}, err
-	}
-
-	resp, err := a.members.List(ctx,
-		&platformpb.ListMemberRequest{TenantIds: tenantsOf(own)})
 	if err != nil {
-		return nil, fmt.Errorf("member.List: %w", err)
+		return Scope{}, err
 	}
 
-	userIds := map[string]struct{}{userId: {}}
-	for _, member := range resp.GetMembers() {
-		userIds[member.GetUserId()] = struct{}{}
+	people := slices.DeleteFunc(slices.Clone(own), isPartner)
+	if reachesAll(people) {
+		return Scope{Ids: requested}, nil
 	}
 
-	return slices.Collect(maps.Keys(userIds)), nil
+	visible := []string{auth.GetUserId()}
+	if len(own) != 0 {
+		members, err := a.listMembers(ctx,
+			&platformpb.ListMemberRequest{TenantIds: tenantsOf(own)})
+		if err != nil {
+			return Scope{}, err
+		}
+
+		for _, member := range members {
+			visible = append(visible, member.GetUserId())
+		}
+	}
+
+	return narrow(requested, visible), nil
+}
+
+func isPartner(member *platformpb.Member) bool {
+	return slices.Contains(member.GetRoles(), typepb.Role_ROLE_PARTNER)
 }
 
 // narrow keeps the requested ids that are in allowed; without requested,

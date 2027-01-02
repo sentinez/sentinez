@@ -38,11 +38,13 @@ const (
 
 // Role what a member is in its tenant. The roles rank SUPER_ADMIN > ADMIN >
 // LEADER > MEMBER > ASSOCIATE > PARTNER; their numbers do not, as they are
-// stored.
+// stored. A role in the tenant tnt_sentinez, the one that runs the platform,
+// holds in every tenant.
 type Role int32
 
 const (
 	Role_ROLE_UNSPECIFIED Role = 0
+	// Runs the platform: only a member of the tenant tnt_sentinez has it.
 	Role_ROLE_SUPER_ADMIN Role = 1
 	Role_ROLE_ADMIN       Role = 2
 	Role_ROLE_LEADER      Role = 3

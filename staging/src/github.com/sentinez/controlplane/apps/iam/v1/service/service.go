@@ -512,7 +512,8 @@ func (srv *IAMService) deleteMemberships(ctx context.Context,
 const _maxEmails = 5
 
 // requireVisible fails with NotFound unless the caller may see the user:
-// itself, a user it shares a tenant with, or anyone for the admin site.
+// itself, a user it shares a tenant with, or anyone for the admin site and
+// the tenant that runs the platform.
 func (srv *IAMService) requireVisible(ctx context.Context, userId string,
 ) error {
 	auth, err := headers.GetAuth(ctx)
@@ -524,12 +525,12 @@ func (srv *IAMService) requireVisible(ctx context.Context, userId string,
 		return nil
 	}
 
-	coMembers, err := srv.authz.CoMemberUserIds(ctx)
+	scope, err := srv.authz.UserIds(ctx, []string{userId})
 	if err != nil {
 		return err
 	}
 
-	if !slices.Contains(coMembers, userId) {
+	if scope.None {
 		return szerror.StatusNotFoundF("user not found: id=%s", userId)
 	}
 
@@ -538,8 +539,9 @@ func (srv *IAMService) requireVisible(ctx context.Context, userId string,
 
 // visibleUsers limits req to the users the caller may see; it returns
 // false when there are none. The admin site sees all of them. Any
-// other caller sees itself and the users of its tenants, and finds a user
-// outside them only by email, to invite it: never by listing everyone.
+// other caller sees itself and the users of its tenants (of every one for
+// the tenant that runs the platform), and finds a user outside them only by
+// email, to invite it: never by listing everyone.
 func (srv *IAMService) visibleUsers(ctx context.Context,
 	req *iampb.ListUsersRequest) (*iampb.ListUsersRequest, bool, error) {
 
@@ -567,33 +569,14 @@ func (srv *IAMService) visibleUsers(ctx context.Context,
 		return scoped, true, nil
 	}
 
-	ids, err := srv.coMemberIds(ctx, req.GetIds())
+	scope, err := srv.authz.UserIds(ctx, req.GetIds())
 	if err != nil {
 		return nil, false, err
 	}
 
-	scoped.Ids = ids
+	scoped.Ids = scope.Ids
 
-	return scoped, len(ids) != 0, nil
-}
-
-// coMemberIds are the ids among ids of the users sharing a tenant with the
-// caller, itself included.
-func (srv *IAMService) coMemberIds(
-	ctx context.Context, ids []string) ([]string, error) {
-
-	coMembers, err := srv.authz.CoMemberUserIds(ctx)
-	if err != nil {
-		return nil, err
-	}
-
-	visible := make(map[string]struct{}, len(coMembers))
-	for _, id := range coMembers {
-		visible[id] = struct{}{}
-	}
-
-	return slices.DeleteFunc(slices.Clone(ids),
-		func(id string) bool { _, ok := visible[id]; return !ok }), nil
+	return scoped, !scope.None, nil
 }
 
 // isAdminPassword compares in constant time, and refuses when no admin

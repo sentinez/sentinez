@@ -13,10 +13,12 @@ export const protobufPackage = "sentinez.types.v1";
 /**
  * Role what a member is in its tenant. The roles rank SUPER_ADMIN > ADMIN >
  * LEADER > MEMBER > ASSOCIATE > PARTNER; their numbers do not, as they are
- * stored.
+ * stored. A role in the tenant tnt_sentinez, the one that runs the platform,
+ * holds in every tenant.
  */
 export enum Role {
   ROLE_UNSPECIFIED = 0,
+  /** ROLE_SUPER_ADMIN - Runs the platform: only a member of the tenant tnt_sentinez has it. */
   ROLE_SUPER_ADMIN = 1,
   ROLE_ADMIN = 2,
   ROLE_LEADER = 3,

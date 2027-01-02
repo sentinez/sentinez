@@ -168,6 +168,10 @@ web console at one version.
   `MEMBER` writes the rules and the dashboards, an `ASSOCIATE` only reads,
   and a `PARTNER` (an integration) does what an admin of the tenant switches
   on for it, feature by feature.
+- The tenant `tnt_sentinez`, created at startup, runs the platform: the role
+  of a member there holds in every tenant, and it alone has super admins, who
+  manage the edges, their shells, the bots and the plans. Only the static
+  admin account changes its members.
 - Platform: tenants, members, and resources (domains) with CA certificates
   sealed by `SZ_DATA_KEY`.
 - Security: CRUD for SecRules, rate limits (`SecRateLimit`) and rulesets

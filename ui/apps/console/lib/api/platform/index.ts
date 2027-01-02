@@ -53,6 +53,7 @@ import { paginate, toQuery } from '@/lib/api/pages';
 import { resourceKey } from '@/lib/nav';
 import {
   SAMPLE_TENANT_ID,
+  addSampleTenant,
   alreadyExists,
   caStore,
   filterSample,
@@ -369,7 +370,7 @@ export async function createTenant(
       id: `tnt_${crypto.randomUUID()}`,
       metadata: { createdAt: now, updatedAt: now },
     });
-    tenantStore.add(created);
+    addSampleTenant(created);
     return { tenant: created };
   })(async () => {
     const resp = await axios.post(
