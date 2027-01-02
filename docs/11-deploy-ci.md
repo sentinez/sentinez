@@ -9,6 +9,8 @@ make sz.apiserver.image.build    # default TAG sentinez/apiserver
 make sz.edge.image.build         # sentinez/edge
 make sz.greeter.image.build      # sentinez/greeter
 make sz.centraldata.image.build  # sentinez/centraldata
+make sz.shell.image.build        # sentinez/szshell, the service of the shells
+make sz.shell.sandbox.image.build  # sentinez/shell, their sandboxes
 ```
 
 Common pattern: a `golang:1.27.1-alpine` stage (CGO off, `go mod tidy`,
@@ -20,6 +22,7 @@ Common pattern: a `golang:1.27.1-alpine` stage (CGO off, `go mod tidy`,
 | apiserver | `docker-entrypoint.sh`: `--log_level info --mode prod --env_file ""` (variables come from the container environment) |
 | edge | `docker-entrypoint.sh`: adds `--proxy_config ./proxy.yaml`, `--engine quic`, and `--cert_file`/`--cert_key_file` when both `SZ_EDGE_CERT` (default `/etc/sz/ssl/certs/edge.crt`) and `SZ_EDGE_KEY` (default `/etc/sz/ssl/private/edge.key`) exist. The image bakes in `proxy.yaml` but no certificate: mount the pair at run time (a volume or a secret); `.dockerignore` keeps `*.key`, `*.pem`, `*.crt`, `*.cert` and `.env` out of the build context |
 | greeter, centraldata | Run `/bin/main` |
+| shell | `szshell --env_file=`, as root for the socket of Docker (variables come from the container environment) |
 
 ## 11.2 Docker Compose
 
@@ -42,6 +45,8 @@ out. Beside it:
   that gossip on port 7777, and two more Consul servers
   (`sentinez.consul.02`/`03`) for the zone leader election
   ([3.8](03-edge.md#zone-leader-election)): `make compose.edge.up`.
+- `shell/` runs `szshell` (`sentinez.apps.shell`), the shells of the console on
+  those edges ([17](17-shell.md)): `make compose.shell.up`.
 - `mesh/` runs the greeter (`sentinez.apps.greeter`), `telemetry/` the Kafka UI.
 
 ## 11.3 Other configs in `deploy/`

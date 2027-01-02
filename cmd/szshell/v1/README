@@ -9,6 +9,9 @@ its own, without an edge nor a database.
   make sz.shell.sandbox.image.build   # deploy/shell
   make sz.shell.run
 
+Or in a container, with the edges of deploy/docker/cluster:
+make compose.shell.up. The setup and the limits are in docs/17-shell.md.
+
 The tests of the sandboxes and of their image need Docker:
 
   docker pull alpine

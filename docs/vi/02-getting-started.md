@@ -139,7 +139,7 @@ Có hai dạng, theo loại biến:
 | `SZ_ADDRESS` | tất cả | Địa chỉ listen; nếu rỗng mỗi service dùng hằng trong [internal/defaults](../../internal/defaults/defaults.go): edge `0.0.0.0:443` (TCP và UDP/HTTP/3), apiserver `0.0.0.0:9000`, realtime `0.0.0.0:7778`, dataplane và greeter `0.0.0.0:9001` |
 | `SZ_SECRET_KEY` | IAM | Khoá HMAC ký JWT, **phải là base64** |
 | `SZ_DATA_KEY` | apiserver | Khoá AES-256 (32 byte ngẫu nhiên, **base64**, `openssl rand -base64 32`) dùng để mã hoá PEM và private key của CA certificate trong database. Bắt buộc: apiserver không khởi động nếu thiếu. Mất hoặc đổi khoá thì các certificate đã lưu không đọc lại được |
-| `SZ_CLIENT_ORIGIN` | IAM, apiserver, realtime | Origin của console: origin WebAuthn được phép và là origin duy nhất CORS và WebSocket của realtime cho phép. Nhiều giá trị: cách nhau bằng dấu phẩy |
+| `SZ_CLIENT_ORIGIN` | IAM, apiserver, realtime, shell | Origin của console: origin WebAuthn được phép và là origin duy nhất CORS và WebSocket của realtime, shell cho phép (không đặt: shell từ chối mọi trình duyệt). Nhiều giá trị: cách nhau bằng dấu phẩy |
 | `SZ_POSTGRES_URI` | controlplane | URI PostgreSQL (pgxpool), `postgres://user:password@host:5432/db?sslmode=...`; với apiserver, thêm [`max_parallel_workers_per_gather=0`](07-controlplane.md) |
 | `SZ_TIMESCALE_URI`, `SZ_CLICKHOUSE_URI` | — | Khai báo nhưng chưa dùng |
 | `SZ_CONSUL_URI` | gateway, gRPC, edge | Consul agent, `http(s)://host:port` hoặc `unix:///path`, cho service discovery; ở edge dùng để bầu leader theo zone ([3.8](03-edge.md#bầu-leader-theo-zone)), bắt buộc khi edge chạy cụm |
@@ -177,6 +177,11 @@ Có hai dạng, theo loại biến:
 | `SZ_EDGE_GRPC_ADDRESS` | edge | gRPC service mà `szctl` quản lý setting qua đó ([16](16-szctl.md)), `host:port`. Không đặt: `127.0.0.1:8443`. Edge không khởi động nếu địa chỉ ngoài loopback mà không có `SZ_TLS_*` |
 | `SZ_EDGE_ADVERTISE_ADDRESS` | edge | `host:port` để các service khác tới được gRPC service đó, đăng ký trong Consul (cần `SZ_CONSUL_URI`). Không đặt: edge không đăng ký |
 | `SZ_SHELL_URI` | apiserver | gRPC service của `szshell`, nơi mở shell cho console, `http://host:port` hoặc `https://` (mTLS với `SZ_TLS_*`, chứng chỉ tên `sentinez.apps.apiserver`). Không đặt: không có shell |
+| `SZ_SHELL_GRPC_ADDRESS` | shell | gRPC service để apiserver mở shell, `host:port`. Không đặt: `127.0.0.1:9006`. szshell không khởi động nếu địa chỉ ngoài loopback mà không có `SZ_TLS_*` |
+| `SZ_SHELL_PUBLIC_URL` | shell | Địa chỉ trình duyệt dùng để tới WebSocket, `wss://host[:port]` (`ws://` với localhost); bắt buộc |
+| `SZ_SHELL_IMAGE` | shell | Image của sandbox. Không tự pull: phải có sẵn trên máy (`make sz.shell.sandbox.image.build`) |
+| `SZ_SHELL_RUNTIME` | shell | Docker runtime của sandbox. Không đặt: `runsc` (gVisor). szshell không khởi động nếu Docker không có runtime này; `runc` chỉ dành cho phát triển |
+| `SZ_SHELL_CONTAINER` | shell | Tên container mà szshell chạy trong đó. Không đặt: nó chạy thẳng trên máy, và sandbox tới được các cổng đang mở của máy |
 | `SZ_SYNC_TABLES` | centraldata | Các bảng (cách nhau bằng dấu phẩy) centraldata đồng bộ tới edge; để trống thì dùng bộ mặc định |
 | `SZ_SYNC_KEY` | centraldata, edge | Khoá HMAC (base64, tối thiểu 32 byte) ký các thay đổi centraldata publish; edge kiểm tra bằng cùng giá trị |
 
@@ -200,6 +205,7 @@ luôn được đọc.
 | collector (`szcollector`) | `SZ_ADDRESS`, `SZ_CONSUL_URI`, `SZ_KAFKA_URI`, `SZ_POSTGRES_URI`, `SZ_TLS_CA`, `SZ_TLS_CERT`, `SZ_TLS_KEY` (`kafkas://`) |
 | greeter (`szgreeter`) | `SZ_ADDRESS`, `SZ_CONSUL_URI` |
 | mcp (`szmcp`) | `SZ_ADDRESS`, `SZ_CONSUL_URI` |
+| shell (`szshell`) | `SZ_ADDRESS`, `SZ_CLIENT_ORIGIN`, `SZ_CONSUL_URI`, `SZ_SHELL_GRPC_ADDRESS`, `SZ_SHELL_PUBLIC_URL`, `SZ_SHELL_IMAGE`, `SZ_SHELL_RUNTIME`, `SZ_SHELL_CONTAINER`, `SZ_TLS_CA`, `SZ_TLS_CERT`, `SZ_TLS_KEY`, `SZ_OTLP_INTERNAL_URI` |
 
 Bắt buộc, nếu không service không khởi động: `SZ_DATA_KEY` (apiserver), và
 `SZ_ZONE` cùng `SZ_CONSUL_URI` (edge), và mọi biến `SZ_*_URI` đã đặt phải

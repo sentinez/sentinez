@@ -1181,9 +1181,10 @@ client; how a setting is stored, checked and handed to the edges is in
 ([pkg/apps/edge/sentinez_edge_service.go](../pkg/apps/edge/sentinez_edge_service.go)),
 and `main` starts it as the `server.GRPC` app on `SZ_EDGE_GRPC_ADDRESS`,
 `127.0.0.1:8443` by default. With `SZ_TLS_*` it requires the internal mTLS and
-the certificate of `szctl`
+the certificate of `szctl`, or of `szshell`, which only reads
 ([authorize.go](../pkg/apps/edge/authorize.go)); without them it only
-listens on loopback.
+listens on loopback. `SZ_EDGE_ADVERTISE_ADDRESS` registers the service in
+Consul, where `szshell` finds the edges ([17](17-shell.md)).
 
 ## 3.10 Choosing the engine
 

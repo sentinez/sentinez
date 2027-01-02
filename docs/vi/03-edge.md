@@ -1137,8 +1137,10 @@ là `szctl`; cách một setting được lưu, kiểm tra và đưa tới các 
 ([pkg/apps/edge/sentinez_edge_service.go](../../pkg/apps/edge/sentinez_edge_service.go)),
 và `main` khởi chạy nó qua app `server.GRPC` trên `SZ_EDGE_GRPC_ADDRESS`, mặc
 định `127.0.0.1:8443`. Có `SZ_TLS_*` thì nó đòi mTLS nội bộ và chứng chỉ của
-`szctl` ([authorize.go](../../pkg/apps/edge/authorize.go)); không có thì nó
-chỉ nghe trên loopback.
+`szctl`, hoặc của `szshell` nhưng chỉ được đọc
+([authorize.go](../../pkg/apps/edge/authorize.go)); không có thì nó chỉ nghe
+trên loopback. `SZ_EDGE_ADVERTISE_ADDRESS` đăng ký service này vào Consul, nơi
+`szshell` tìm các edge ([17](17-shell.md)).
 
 ## 3.10 Chọn engine
 

@@ -26,7 +26,8 @@ ui/
 
 gen/ts/
 
-node_modules
+**/node_modules
+**/*.test
 
 
 *.example

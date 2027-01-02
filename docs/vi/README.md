@@ -29,6 +29,7 @@ Tài liệu được viết từ việc đọc trực tiếp source code tại c
 | 14 | [Kế hoạch kiểm thử release](14-test-plan.md) | Cổng tự động (`make release.check`) và các test case thủ công |
 | 15 | [MCP server](15-mcp.md) | `szmcp`, `core/szmcp`, kết nối Claude Code / VS Code / MCP Inspector, thêm tool |
 | 16 | [Quản lý edge](16-szctl.md) | `szctl`, setting của các resource qua gRPC, nguồn và trạng thái, quyền truy cập |
+| 17 | [Shell trên edge](17-shell.md) | `szshell`, terminal của console trên một edge: cài đặt, cách mở, giới hạn và rào chắn |
 
 ## Quy ước đọc tài liệu
 

@@ -16,6 +16,7 @@ package relay
 
 import (
 	"context"
+	"path"
 
 	"github.com/sentinez/common/szlog"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
@@ -29,40 +30,55 @@ var _ edgepb.SentinezEdgeServiceServer = (*reader)(nil)
 var errReadOnly = status.Error(codes.PermissionDenied,
 	"the shell only reads the edge: change the setting in the console")
 
+// logCalls logs each call and whose it is, the refused ones too: the edge only
+// knows szshell.
+func logCalls(t Target) grpc.UnaryServerInterceptor {
+	return func(ctx context.Context, req any, info *grpc.UnaryServerInfo,
+		next grpc.UnaryHandler) (any, error) {
+		resp, err := next(ctx, req)
+
+		log, code := szlog.Infof, status.Code(err)
+		if code == codes.PermissionDenied {
+			log = szlog.Warnf
+		}
+		log("shell: session %s: user %q: %s: %s", t.Session, t.User,
+			callName(info.FullMethod, req), code)
+
+		return resp, err
+	}
+}
+
+func callName(fullMethod string, req any) string {
+	name := path.Base(fullMethod)
+	if put, ok := req.(*edgepb.PutSettingRequest); ok && put.GetDryRun() {
+		name += " (dry run)"
+	}
+
+	return name
+}
+
 // reader passes the calls that change nothing on to the edge, which checks
 // them too, and refuses the others.
 type reader struct {
-	t Target
-}
-
-// pass makes the call method of the edge, and logs whose it is: the edge
-// only knows szshell.
-func pass[Req, Resp any](ctx context.Context, r *reader, name string,
-	method func(context.Context, *Req, ...grpc.CallOption) (*Resp, error),
-	req *Req) (*Resp, error) {
-	resp, err := method(ctx, req)
-	szlog.Infof("shell: session %s: user %q: %s: %s", r.t.Session, r.t.User,
-		name, status.Code(err))
-
-	return resp, err
+	edge edgepb.SentinezEdgeServiceClient
 }
 
 // Status implements [edgepb.SentinezEdgeServiceServer].
 func (r *reader) Status(ctx context.Context,
 	req *edgepb.StatusRequest) (*edgepb.StatusResponse, error) {
-	return pass(ctx, r, "Status", r.t.Edge.Status, req)
+	return r.edge.Status(ctx, req)
 }
 
 // ListSettings implements [edgepb.SentinezEdgeServiceServer].
 func (r *reader) ListSettings(ctx context.Context,
 	req *edgepb.ListSettingsRequest) (*edgepb.ListSettingsResponse, error) {
-	return pass(ctx, r, "ListSettings", r.t.Edge.ListSettings, req)
+	return r.edge.ListSettings(ctx, req)
 }
 
 // GetSetting implements [edgepb.SentinezEdgeServiceServer].
 func (r *reader) GetSetting(ctx context.Context,
 	req *edgepb.GetSettingRequest) (*edgepb.GetSettingResponse, error) {
-	return pass(ctx, r, "GetSetting", r.t.Edge.GetSetting, req)
+	return r.edge.GetSetting(ctx, req)
 }
 
 // PutSetting implements [edgepb.SentinezEdgeServiceServer], for the dry
@@ -73,7 +89,7 @@ func (r *reader) PutSetting(ctx context.Context,
 		return nil, errReadOnly
 	}
 
-	return pass(ctx, r, "PutSetting (dry run)", r.t.Edge.PutSetting, req)
+	return r.edge.PutSetting(ctx, req)
 }
 
 // DeleteSetting implements [edgepb.SentinezEdgeServiceServer].
