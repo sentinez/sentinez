@@ -57,9 +57,28 @@ type Ban struct {
 	Dropped Counter
 }
 
+// errCoversIPv4 an IPv6 network that has the IPv4 addresses too, as the maps
+// have them.
+var errCoversIPv4 = errors.New(
+	"IPv6 network that covers ::ffff:0:0/96, all of IPv4")
+
+// _mapped the IPv4 addresses, in the IPv6 form the keys have.
+var _mapped = netip.MustParsePrefix("::ffff:0:0/96")
+
+// CoversIPv4 whether network is of IPv6 and has all the IPv4 addresses too
+// in the maps, as ::/64 has.
+func CoversIPv4(network netip.Prefix) bool {
+	return !network.Addr().Is4() && network.Overlaps(_mapped)
+}
+
 // Block drops the packets of network, until Unblock. The caller blocks a
-// network once: again, its counter restarts.
+// network once: again, its counter restarts. One that CoversIPv4 is refused.
 func (ctx *Context) Block(network netip.Prefix) error {
+	if CoversIPv4(network) {
+		return fmt.Errorf("dmztransport: block %s: %w", network,
+			errCoversIPv4)
+	}
+
 	key := prefixKeyOf(network)
 
 	err := ctx.obj.Blocklist.Put(&key, &sentinezbpf.SzCounter{})
@@ -96,8 +115,14 @@ func (ctx *Context) Unblock(network netip.Prefix) (Counter, error) {
 	return counterOf(value), nil
 }
 
-// Allow never drops the packets of network, whatever blocks it.
+// Allow never drops the packets of network, whatever blocks it. One that
+// CoversIPv4 is refused.
 func (ctx *Context) Allow(network netip.Prefix) error {
+	if CoversIPv4(network) {
+		return fmt.Errorf("dmztransport: allow %s: %w", network,
+			errCoversIPv4)
+	}
+
 	key := prefixKeyOf(network)
 
 	if err := ctx.obj.Allowlist.Put(&key, uint8(1)); err != nil {

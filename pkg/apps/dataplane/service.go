@@ -168,12 +168,23 @@ func (s *service) TrackConnections(stream grpc.ClientStreamingServer[
 			return err
 		}
 
-		s.track(req.GetConnections())
+		s.read(req)
 	}
 }
 
-// track the connections; those that fail are skipped, and logged once per
-// call: their traffic is of no known resource then.
+// read tracks the connections of req, then ends the closed ones: one may open
+// and close in one message, or leave its address to another.
+func (s *service) read(req *dataplanepb.TrackConnectionsRequest) {
+	s.track(req.GetConnections())
+
+	for _, id := range req.GetClosedConnectionIds() {
+		s.meter.end(id)
+	}
+}
+
+// track the connections; those that fail are logged once per call: their
+// traffic is of no known resource, until the meter has room for them. An
+// invalid one never is.
 func (s *service) track(connections []*dataplanepb.Connection) {
 	var (
 		failed int

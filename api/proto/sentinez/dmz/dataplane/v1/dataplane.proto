@@ -32,21 +32,23 @@ service DataPlaneService {
   }
 
   // TrackConnections tells the dataplane the resource of the connections of
-  // an edge, as they open: it counts their bytes for it. An edge keeps one
-  // call open, and starts it with its open connections; an invalid one is
-  // skipped.
+  // an edge, as they open, and which of them closed: it counts their bytes for
+  // it. An edge keeps one call open, and starts it with its open connections;
+  // an invalid one is skipped.
   rpc TrackConnections(stream TrackConnectionsRequest) returns (TrackConnectionsResponse) {
     option (sentinez.types.v1.x_method) = {internal: true};
   }
 
   // BlockIP drops every packet of a network, before the kernel handles it.
-  // Blocked already, it takes the new duration and reason. It is forgotten
-  // when the dataplane restarts: SZ_DATAPLANE_BLOCKLIST is not.
+  // Blocked already, it takes the new duration and reason; one of
+  // SZ_DATAPLANE_BLOCKLIST takes no duration. It is forgotten when the
+  // dataplane restarts: SZ_DATAPLANE_BLOCKLIST is not.
   rpc BlockIP(BlockIPRequest) returns (BlockIPResponse) {
     option (sentinez.types.v1.x_method) = {internal: true};
   }
 
-  // UnblockIP lifts a block, of BlockIP or of a flood.
+  // UnblockIP lifts a block, of BlockIP or of a flood; one of
+  // SZ_DATAPLANE_BLOCKLIST until the dataplane restarts.
   rpc UnblockIP(UnblockIPRequest) returns (UnblockIPResponse) {
     option (sentinez.types.v1.x_method) = {internal: true};
   }
@@ -65,6 +67,10 @@ message StatusResponse {
 
 message TrackConnectionsRequest {
   repeated Connection connections = 1;
+  // closed_connection_ids are the connection_id of those that closed, read
+  // after connections. One the dataplane does not know is skipped; one it is
+  // never told closes once it carried nothing for 3 minutes.
+  repeated fixed64 closed_connection_ids = 2;
 }
 
 message TrackConnectionsResponse {}
@@ -84,7 +90,8 @@ message Connection {
 }
 
 message BlockIPRequest {
-  // cidr is a network or an IP, IPv4 (/8 at the widest) or IPv6 (/16).
+  // cidr is a network or an IP, IPv4 (/8 at the widest) or IPv6 (/16, but
+  // none that covers ::ffff:0:0/96, which IPv4 is matched as).
   string cidr = 1;
   // duration_seconds of the block, 0: until it is lifted.
   int64 duration_seconds = 2 [(buf.validate.field).int64 = {

@@ -26,6 +26,12 @@ export interface StatusResponse {
 
 export interface TrackConnectionsRequest {
   connections: Connection[];
+  /**
+   * closed_connection_ids are the connection_id of those that closed, read
+   * after connections. One the dataplane does not know is skipped; one it is
+   * never told closes once it carried nothing for 3 minutes.
+   */
+  closedConnectionIds: number[];
 }
 
 export interface TrackConnectionsResponse {
@@ -48,7 +54,10 @@ export interface Connection {
 }
 
 export interface BlockIPRequest {
-  /** cidr is a network or an IP, IPv4 (/8 at the widest) or IPv6 (/16). */
+  /**
+   * cidr is a network or an IP, IPv4 (/8 at the widest) or IPv6 (/16, but
+   * none that covers ::ffff:0:0/96, which IPv4 is matched as).
+   */
   cidr: string;
   /** duration_seconds of the block, 0: until it is lifted. */
   durationSeconds: number;
@@ -209,7 +218,7 @@ export const StatusResponse: MessageFns<StatusResponse> = {
 };
 
 function createBaseTrackConnectionsRequest(): TrackConnectionsRequest {
-  return { connections: [] };
+  return { connections: [], closedConnectionIds: [] };
 }
 
 export const TrackConnectionsRequest: MessageFns<TrackConnectionsRequest> = {
@@ -217,6 +226,11 @@ export const TrackConnectionsRequest: MessageFns<TrackConnectionsRequest> = {
     for (const v of message.connections) {
       Connection.encode(v!, writer.uint32(10).fork()).join();
     }
+    writer.uint32(18).fork();
+    for (const v of message.closedConnectionIds) {
+      writer.fixed64(v);
+    }
+    writer.join();
     return writer;
   },
 
@@ -241,6 +255,24 @@ export const TrackConnectionsRequest: MessageFns<TrackConnectionsRequest> = {
             message.connections.push(Connection.decode(reader, reader.uint32()));
             continue;
           }
+          case 2: {
+            if (tag === 17) {
+              message.closedConnectionIds.push(longToNumber(reader.fixed64()));
+
+              continue;
+            }
+
+            if (tag === 18) {
+              const end2 = reader.uint32() + reader.pos;
+              while (reader.pos < end2) {
+                message.closedConnectionIds.push(longToNumber(reader.fixed64()));
+              }
+
+              continue;
+            }
+
+            break;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -258,6 +290,11 @@ export const TrackConnectionsRequest: MessageFns<TrackConnectionsRequest> = {
       connections: globalThis.Array.isArray(object?.connections)
         ? object.connections.map((e: any) => Connection.fromJSON(e))
         : [],
+      closedConnectionIds: globalThis.Array.isArray(object?.closedConnectionIds)
+        ? object.closedConnectionIds.map((e: any) => globalThis.Number(e))
+        : globalThis.Array.isArray(object?.closed_connection_ids)
+        ? object.closed_connection_ids.map((e: any) => globalThis.Number(e))
+        : [],
     };
   },
 
@@ -265,6 +302,9 @@ export const TrackConnectionsRequest: MessageFns<TrackConnectionsRequest> = {
     const obj: any = {};
     if (message.connections?.length) {
       obj.connections = message.connections.map((e) => Connection.toJSON(e));
+    }
+    if (message.closedConnectionIds?.length) {
+      obj.closedConnectionIds = message.closedConnectionIds.map((e) => Math.round(e));
     }
     return obj;
   },
@@ -275,6 +315,7 @@ export const TrackConnectionsRequest: MessageFns<TrackConnectionsRequest> = {
   fromPartial<I extends Exact<DeepPartial<TrackConnectionsRequest>, I>>(object: I): TrackConnectionsRequest {
     const message = createBaseTrackConnectionsRequest();
     message.connections = object.connections?.map((e) => Connection.fromPartial(e)) || [];
+    message.closedConnectionIds = object.closedConnectionIds?.map((e) => e) || [];
     return message;
   },
 };
