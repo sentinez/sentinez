@@ -33,13 +33,19 @@ type hookHeaders struct {
 }
 
 // takeHookHeaders copies the headers of the response to ctx so far: Hertz
-// reuses their bytes for the response of the upstream.
+// reuses their bytes for the response of the upstream. It returns nil for
+// none.
 func takeHookHeaders(ctx szhttp.Context) *hookHeaders {
-	h := &hookHeaders{values: make(map[string][][]byte)}
+	values := make(map[string][][]byte)
 	ctx.VisitResponseHeaders(func(k, v []byte) {
 		name := string(k)
-		h.values[name] = append(h.values[name], bytes.Clone(v))
+		values[name] = append(values[name], bytes.Clone(v))
 	})
+	if len(values) == 0 {
+		return nil
+	}
+
+	h := &hookHeaders{values: values}
 
 	// only called by the engines that send the response as it is written
 	ctx.OnResponseHeader(func(int) { h.kept = true })

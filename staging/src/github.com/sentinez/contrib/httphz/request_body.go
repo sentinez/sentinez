@@ -94,16 +94,19 @@ func (b *requestBody) present(req *protocol.Request) bool {
 }
 
 // peek reads the first byte of the stream of req, which gives it again,
-// and reports whether there is one.
+// and reports whether there is one. An empty stream stays as it is: most
+// requests have no body.
 func peek(req *protocol.Request) bool {
 	first := make([]byte, 1)
-	n, _ := io.ReadFull(req.BodyStream(), first)
+	if n, _ := io.ReadFull(req.BodyStream(), first); n == 0 {
+		return false
+	}
 
 	replay := &replayBody{rest: req.BodyStream()}
-	replay.head.Reset(first[:n])
+	replay.head.Reset(first)
 	req.ConstructBodyStream(req.BodyBuffer(), replay)
 
-	return n > 0
+	return true
 }
 
 // cut reports whether bytes of the body are left on the conn of the

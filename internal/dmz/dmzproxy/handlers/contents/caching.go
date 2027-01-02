@@ -153,8 +153,11 @@ var _overrideHeaders = [][]byte{
 // it has no body, which an origin may answer a GET by, nor another method
 // than GET (_overrideHeaders).
 func keyable(ctx szhttp.Context) bool {
+	// HasHeader walks every header on hertz, HeaderValues looks one up
 	return !ctx.HasBody() &&
-		!slices.ContainsFunc(_overrideHeaders, ctx.HasHeader)
+		!slices.ContainsFunc(_overrideHeaders, func(name []byte) bool {
+			return len(ctx.HeaderValues(name)) > 0
+		})
 }
 
 // caching serves the response cached for the request, which s serves, else

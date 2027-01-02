@@ -63,7 +63,26 @@ func (in *request) hasBody() bool {
 		return true
 	}
 
-	return !in.reqBodyRead && len(in.readBody(1)) > 0
+	return !in.reqBodyRead && in.peek()
+}
+
+// peek reports whether the request body has a first byte, which it gives
+// again. An empty one stays as it is: most requests have none.
+func (in *request) peek() bool {
+	if in.Body == nil || in.Body == http.NoBody {
+		return false
+	}
+
+	first := make([]byte, 1)
+	if n, _ := io.ReadFull(in.Body, first); n == 0 {
+		return false
+	}
+
+	replay := &replayBody{rest: in.Body}
+	replay.head.Reset(first)
+	in.Body = replay
+
+	return true
 }
 
 // readBody reads the first limit bytes of the request body, and puts them
