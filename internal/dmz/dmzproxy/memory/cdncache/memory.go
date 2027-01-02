@@ -18,6 +18,7 @@ import (
 	"container/list"
 	"context"
 	"hash/maphash"
+	"strings"
 	"sync"
 	"time"
 )
@@ -166,7 +167,8 @@ func clone(e *Entry) *Entry {
 			cvs[i] = append([]byte(nil), v...)
 		}
 
-		c.Headers[k] = cvs
+		// on Hertz the names point into the response, used again
+		c.Headers[strings.Clone(k)] = cvs
 	}
 
 	return c

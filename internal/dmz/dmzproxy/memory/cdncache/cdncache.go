@@ -53,8 +53,9 @@ type Entry struct {
 	Body       []byte
 }
 
-// Store keeps the entries by key. The []byte of its arguments are not
-// kept: a store copies what it keeps.
+// Store keeps the entries by key. The []byte of its arguments and the names
+// of the headers are not kept, they may be of a buffer used again: a store
+// copies what it keeps.
 type Store interface {
 	// Get the entry of key; ok is false for none, or when the store
 	// fails. The entry is shared: it must not be written.

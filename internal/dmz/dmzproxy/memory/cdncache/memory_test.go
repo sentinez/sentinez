@@ -20,6 +20,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/sentinez/contrib/pkg/bytesconv"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -33,12 +34,16 @@ func entry(n int) *Entry {
 	}
 }
 
+// TestMemoryCopiesTheEntry the entry set is of a response whose buffers are
+// used again, the one of the header names too (Hertz).
 func TestMemoryCopiesTheEntry(t *testing.T) {
 	m := NewMemory(1 << 20)
-	e := entry(4)
+	e, name := entry(4), []byte("Etag")
+	e.Headers = map[string][][]byte{bytesconv.B2s(name): e.Headers["Etag"]}
 	m.Set([]byte("k"), e, time.Minute)
 
 	e.Body[0], e.Headers["Etag"][0][0] = 'x', 'x'
+	copy(name, "X-Id")
 
 	got, ok := m.Get(context.Background(), []byte("k"))
 	require.True(t, ok)
