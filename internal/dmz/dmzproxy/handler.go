@@ -17,15 +17,15 @@ package dmzproxy
 import (
 	"github.com/sentinez/core/szhttp/chains"
 	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/handlers"
-	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory"
+	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/space"
 	"github.com/sentinez/sentinez/pkg/option"
 )
 
-// NewHandler builds the edge chain reading ms; opts configure every
+// NewHandler builds the edge chain reading spaces; opts configure every
 // plugin (see option.WithExporter, option.WithSecretKey). The chain is
 // closed by the caller once it stops serving.
 func NewHandler(
-	ms *memory.Memory, opts ...option.Option) (*chains.Chain, error) {
+	spaces *space.Registry, opts ...option.Option) (*chains.Chain, error) {
 
-	return handlers.New(ms, opts...)
+	return handlers.New(spaces, opts...)
 }

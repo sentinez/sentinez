@@ -24,7 +24,8 @@ import (
 	"github.com/sentinez/core/szhttp/chains"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/econtext"
-	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory/space"
+	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/space"
+	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/space/tenant"
 	"github.com/sentinez/sentinez/pkg/network/httpx"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -81,7 +82,7 @@ func TestDomainRefusesPassthroughRequest(t *testing.T) {
 	assert.Equal(t, http.StatusMisdirectedRequest, rec.Code)
 }
 
-// spaces the Space of each namespace, as memory.Memory.Space gives them.
+// spaces the Space of each namespace, as space.Registry.Space gives them.
 type spaces map[string]*space.Space
 
 // spacesOf the spaces of settings, by their namespace.
@@ -218,9 +219,9 @@ func TestDomainBoundsTheRequestsOfATenant(t *testing.T) {
 	const a, a2, b = "a.example.com", "a2.example.com", "b.example.com"
 	store := spacesOf(ownedSetting(a, "a"), ownedSetting(a2, "a"),
 		ownedSetting(b, "b"))
-	full := space.NewTenant("tnt_a", space.Limits{Requests: 1})
+	full := tenant.New("tnt_a", tenant.Limits{Requests: 1})
 	store[a].Tenant, store[a2].Tenant = full, full
-	store[b].Tenant = space.NewTenant("tnt_b", space.Limits{Requests: 1})
+	store[b].Tenant = tenant.New("tnt_b", tenant.Limits{Requests: 1})
 	plugin := &DomainBased{space: store.load, namespace: byDomain}
 
 	ok := func(szhttp.Context) error { return nil }
@@ -251,7 +252,7 @@ func TestDomainBoundsTheRequestsOfATenant(t *testing.T) {
 func TestDomainGivesThePlaceBack(t *testing.T) {
 	const ns = "cut.example.com"
 	store := spacesOf(ownedSetting(ns, "cut"))
-	store[ns].Tenant = space.NewTenant("tnt_cut", space.Limits{Requests: 1})
+	store[ns].Tenant = tenant.New("tnt_cut", tenant.Limits{Requests: 1})
 	plugin := &DomainBased{space: store.load, namespace: byDomain}
 
 	ctx := httpx.NewContext(httptest.NewRequest(http.MethodGet,

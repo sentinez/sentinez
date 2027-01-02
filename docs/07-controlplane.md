@@ -486,7 +486,7 @@ resource without one.
 
 `CreateResource`, `UpdateResource` and `ImportResource` also refuse what
 the edge would not load, rather than store a resource it never serves
-(the edge keeps its own checks, `Memory.claim`): a namespace or a custom
+(the edge keeps its own checks, `Registry.claim`): a namespace or a custom
 domain another resource holds (`AlreadyExists`), and a custom domain
 under the internal domain of the edges, `SZ_EDGE_DOMAIN` of the apiserver,
 whose names are the namespaces (`InvalidArgument`, with or without a
@@ -746,7 +746,7 @@ flowchart LR
 - **Only the leader follows.** The follower runs in a `leader.Task` of the
   zone leader ([03-edge.md](03-edge.md), `Server.Lead`) and stops with the
   term, so centraldata serves one `Sync` per zone, not one per edge. Its
-  `memory.CentralSink` keeps the rows and rebuilds the `edgepb.Setting` of
+  `central.Sink` keeps the rows and rebuilds the `edgepb.Setting` of
   each resource whose rows change (the server of the resource, its rules,
   limiters and ruleset), on top of the setting of the file for its
   namespace, if any, whose ruleset is served while the tables hold none. Only
@@ -757,7 +757,7 @@ flowchart LR
   the setting to the
   `SyncMap` `sentinez.dmz.edge.central`, by resource id (unchanged settings
   are not written again), and every edge, the leader too, loads what the map
-  holds (`Memory.applyCentral`); the setting of the tables takes the domain
+  holds (`Registry.applyCentral`); the setting of the tables takes the domain
   from the one of the file. The map lives in the Olric DMap, so an edge that
   boots while no edge leads loads the last settings written. A new leader
   starts with an empty sink: its first load removes from the map what the

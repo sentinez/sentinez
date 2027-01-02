@@ -73,7 +73,7 @@ func TestHandleChain(t *testing.T) {
 	require.NoError(t, begin.Handle(ctx))
 }
 
-// newTestChain links the edge plugins without a memory store, ending
+// newTestChain links the edge plugins without a registry, ending
 // with a mock router.
 func newTestChain(tb testing.TB) *chains.Chain {
 	tb.Helper()

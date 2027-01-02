@@ -27,9 +27,9 @@ import (
 	deliveryrulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/delivery/v1"
 	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
-	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory/cdncache"
-	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory/cdnrules"
-	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory/space"
+	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/space"
+	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/space/cdncache"
+	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/space/cdnrules"
 	"github.com/sentinez/sentinez/pkg/network/httpx"
 	"github.com/sentinez/sentinez/pkg/network/httpx/httpxtest"
 )
@@ -39,15 +39,13 @@ const _benchNamespace = "bench.example.com"
 // newBenchSpace a Space with a CDN rule matching every request.
 func newBenchSpace() *space.Space {
 	// an expr always builds
-	rules, _ := cdnrules.Build([]*deliveryrulepb.CDN{
-		{Rule: &deliveryrulepb.CDNRule{
-			Id:     "cdn_bench",
-			Status: typepb.Status_STATUS_ACTIVE,
-			Expr: &secpb.Expression{
-				OrCondition: []*secpb.AndCondition{{}},
-			},
-		}},
-	})
+	rules, _ := cdnrules.Build([]*deliveryrulepb.CDNRule{{
+		Id:     "cdn_bench",
+		Status: typepb.Status_STATUS_ACTIVE,
+		Expr: &secpb.Expression{
+			OrCondition: []*secpb.AndCondition{{}},
+		},
+	}})
 
 	return &space.Space{CDNRules: rules}
 }

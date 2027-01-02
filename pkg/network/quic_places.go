@@ -16,7 +16,6 @@ package network
 
 import (
 	"context"
-	"crypto/tls"
 	"sync"
 
 	"github.com/quic-go/quic-go"
@@ -37,12 +36,12 @@ func newQuicPlaces(quota szhttp.ConnQuota) *quicPlaces {
 	return &quicPlaces{quota: quota, held: make(map[*quic.Conn]func())}
 }
 
-// dial returns the QUIC connection to addr, which holds a place until it is
-// closed.
-func (p *quicPlaces) dial(ctx context.Context, addr string,
-	tlsConf *tls.Config, conf *quic.Config) (*quic.Conn, error) {
+// dial returns the QUIC connection dial makes, which holds a place until it
+// is closed (see szhttp.DialIn).
+func (p *quicPlaces) dial(dial func() (*quic.Conn, error),
+) (*quic.Conn, error) {
 	if p.quota == nil {
-		return quic.DialAddrEarly(ctx, addr, tlsConf, conf)
+		return dial()
 	}
 
 	release, err := p.quota.Acquire()
@@ -50,7 +49,7 @@ func (p *quicPlaces) dial(ctx context.Context, addr string,
 		return nil, err
 	}
 
-	conn, err := quic.DialAddrEarly(ctx, addr, tlsConf, conf)
+	conn, err := dial()
 	if err != nil {
 		release()
 		return nil, err
@@ -59,37 +58,21 @@ func (p *quicPlaces) dial(ctx context.Context, addr string,
 	p.mu.Lock()
 	p.held[conn] = release
 	p.mu.Unlock()
-	context.AfterFunc(conn.Context(), func() { p.leave(conn) })
+	context.AfterFunc(conn.Context(), p.sweep)
 
 	return conn, nil
-}
-
-// leave gives back the place of conn, once.
-func (p *quicPlaces) leave(conn *quic.Conn) {
-	p.mu.Lock()
-	release, ok := p.held[conn]
-	delete(p.held, conn)
-	p.mu.Unlock()
-
-	if ok {
-		release()
-	}
 }
 
 // sweep gives back the places of the connections closed by now, rather than
 // soon after: who closed them to make room takes one next.
 func (p *quicPlaces) sweep() {
-	var closed []*quic.Conn
-
 	p.mu.Lock()
-	for conn := range p.held {
-		if conn.Context().Err() != nil {
-			closed = append(closed, conn)
-		}
-	}
-	p.mu.Unlock()
+	defer p.mu.Unlock()
 
-	for _, conn := range closed {
-		p.leave(conn)
+	for conn, release := range p.held {
+		if conn.Context().Err() != nil {
+			delete(p.held, conn)
+			release()
+		}
 	}
 }

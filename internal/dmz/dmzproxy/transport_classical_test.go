@@ -27,7 +27,7 @@ import (
 	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
-	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory"
+	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/space"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -73,7 +73,7 @@ func newTestEdge(t *testing.T, engine string) *testEdge {
 		},
 	}
 
-	p, err := newProxy(conf, memory.NewLocal(NewEngine(conf).Reverse), nil)
+	p, err := newProxy(conf, space.NewLocal(NewEngine(conf).Reverse), nil)
 	require.NoError(t, err)
 
 	e := &testEdge{Proxy: p, origin: newOrigin(t)}
@@ -152,7 +152,7 @@ func (e *testEdge) load(domain string, scripts ...string) {
 		})
 	}
 
-	e.mem.LoadFile(st)
+	e.spaces.LoadFile(st)
 }
 
 // edgeClient a client of one domain of an edge, over one protocol.

@@ -50,9 +50,9 @@ type Passthrough struct {
 	// Addrs the addresses ("host:port") of its upstreams, in order of
 	// preference
 	Addrs []string
-	// Conns gives the connection to the upstream a place, held until both
-	// are closed; nil: unbounded
-	Conns szhttp.ConnQuota
+	// UpstreamDial bounds the connection to the upstream, which holds its
+	// place until both are closed
+	szhttp.UpstreamDial
 }
 
 // PassthroughFunc resolves the server name (SNI) of a client hello to where
@@ -72,7 +72,6 @@ var errHelloRead = errors.New("client hello read")
 type sniRouter struct {
 	lis     net.Listener
 	resolve PassthroughFunc
-	guard   szhttp.UpstreamGuard
 	passed  PassedFunc // may be nil
 	conns   chan *StdConn
 
@@ -93,7 +92,6 @@ func newSNIRouter(lis net.Listener, opt Option) *sniRouter {
 	r := &sniRouter{
 		lis:     lis,
 		resolve: opt.passthrough,
-		guard:   opt.guard,
 		passed:  opt.onPassed,
 		conns:   make(chan *StdConn),
 		ctx:     ctx,
@@ -246,21 +244,21 @@ func logPassthrough(name string, err error) {
 	szlog.Errorf("network: passthrough %s: %v", name, err)
 }
 
-// dial an upstream of to, in a place of its quota.
+// dial the first upstream of to that answers: one place of its quota is
+// enough to try them all.
 func (r *sniRouter) dial(to Passthrough) (net.Conn, error) {
 	return szhttp.DialIn(to.Conns, func() (net.Conn, error) {
-		return r.dialFirst(to.Addrs)
+		return r.dialFirst(to)
 	})
 }
 
-// dialFirst the first of addrs that answers.
-func (r *sniRouter) dialFirst(addrs []string) (net.Conn, error) {
+func (r *sniRouter) dialFirst(to Passthrough) (net.Conn, error) {
 	d := &net.Dialer{
-		Timeout: _passthroughDialTimeout, Control: r.guard.Control,
+		Timeout: _passthroughDialTimeout, Control: to.Guard.Control,
 	}
 
-	errs := make([]error, 0, len(addrs))
-	for _, addr := range addrs {
+	errs := make([]error, 0, len(to.Addrs))
+	for _, addr := range to.Addrs {
 		up, err := d.DialContext(r.ctx, "tcp", addr)
 		if err == nil {
 			return up, nil

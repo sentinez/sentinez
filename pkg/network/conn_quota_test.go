@@ -19,38 +19,20 @@ import (
 	"net"
 	"net/http"
 	"net/http/httptest"
-	"sync/atomic"
 	"testing"
-	"time"
 
 	"github.com/sentinez/core/szhttp"
 	"github.com/sentinez/core/szhttp/httpconst"
+	"github.com/sentinez/core/szhttp/szhttptest"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
-// seats a szhttp.ConnQuota of most places, held the ones taken.
-type seats struct {
-	most int64
-	held atomic.Int64
-}
-
-func (s *seats) Acquire() (func(), error) {
-	if s.held.Add(1) > s.most {
-		s.held.Add(-1)
-		return nil, szhttp.ErrConnQuota
+// placesOf the options of a proxy whose connections hold places of quota.
+func placesOf(quota szhttp.ConnQuota) szhttp.ReverseOptions {
+	return szhttp.ReverseOptions{
+		UpstreamDial: szhttp.UpstreamDial{Conns: quota},
 	}
-
-	return func() { s.held.Add(-1) }, nil
-}
-
-// assertFreed asserts that every place of quota is given back, by now or
-// soon.
-func assertFreed(t *testing.T, quota *seats) {
-	t.Helper()
-
-	assert.Eventually(t, func() bool { return quota.held.Load() == 0 },
-		5*time.Second, 5*time.Millisecond)
 }
 
 // closeIdle closes the idle connections of tr.
@@ -73,21 +55,21 @@ func TestTransportHoldsAPlacePerConnection(t *testing.T) {
 
 	for name, newTransport := range _transports {
 		t.Run(name, func(t *testing.T) {
-			quota := &seats{most: 1}
-			opts := szhttp.ReverseOptions{Conns: quota,
-				TLS: &tls.Config{InsecureSkipVerify: true}}
+			quota := &szhttptest.Quota{Most: 1}
+			opts := placesOf(quota)
+			opts.TLS = &tls.Config{InsecureSkipVerify: true}
 			tr, next := newTransport(opts), newTransport(opts)
 
 			require.NoError(t, get(tr, one.URL))
 			require.NoError(t, get(tr, one.URL), "the same connection")
-			assert.Equal(t, int64(1), quota.held.Load(), "kept idle")
+			assert.Equal(t, int64(1), quota.Held(), "kept idle")
 			require.ErrorIs(t, get(next, other.URL), szhttp.ErrConnQuota)
 
 			closeIdle(t, tr)
-			assert.Zero(t, quota.held.Load(), "given back at once")
+			assert.Zero(t, quota.Held(), "given back at once")
 			require.NoError(t, get(next, other.URL))
 			closeIdle(t, next)
-			assert.Zero(t, quota.held.Load(), "over TLS too")
+			assert.Zero(t, quota.Held(), "over TLS too")
 		})
 	}
 }
@@ -101,14 +83,14 @@ func TestTransportFailedDialHoldsNoPlace(t *testing.T) {
 
 	for name, newTransport := range _transports {
 		t.Run(name, func(t *testing.T) {
-			quota := &seats{most: 1}
-			tr := newTransport(szhttp.ReverseOptions{Conns: quota})
+			quota := &szhttptest.Quota{Most: 1}
+			tr := newTransport(placesOf(quota))
 
 			assert.Error(t, get(tr, "http://"+lis.Addr().String()))
-			assertFreed(t, quota)
+			quota.AssertFreed(t)
 			assert.Error(t, get(tr, "https://"+
 				plain.Listener.Addr().String()), "no TLS there")
-			assertFreed(t, quota)
+			quota.AssertFreed(t)
 		})
 	}
 }
@@ -127,8 +109,8 @@ func TestTransportUpgradeHoldsAPlace(t *testing.T) {
 			}
 		}))
 	t.Cleanup(srv.Close)
-	quota := &seats{most: 1}
-	tr := StandardTransporter(szhttp.ReverseOptions{Conns: quota})
+	quota := &szhttptest.Quota{Most: 1}
+	tr := StandardTransporter(placesOf(quota))
 	req, err := http.NewRequest(http.MethodGet, srv.URL, nil)
 	require.NoError(t, err)
 	req.Header.Set("Connection", "Upgrade")
@@ -137,15 +119,15 @@ func TestTransportUpgradeHoldsAPlace(t *testing.T) {
 	resp, err := tr.RoundTrip(req)
 	require.NoError(t, err)
 	closeIdle(t, tr)
-	assert.Equal(t, int64(1), quota.held.Load(), "in use, not idle")
+	assert.Equal(t, int64(1), quota.Held(), "in use, not idle")
 
 	require.NoError(t, resp.Body.Close())
-	assertFreed(t, quota)
+	quota.AssertFreed(t)
 }
 
 // h3Over a transport reaching addr over HTTP/3 in the places of quota, and
 // tcp instead when it cannot.
-func h3Over(addr string, tcp http.RoundTripper, quota *seats,
+func h3Over(addr string, tcp http.RoundTripper, quota *szhttptest.Quota,
 ) *AltSvcTransport {
 	tr := newH3Transport(addr, tcp)
 	tr.places.quota = quota
@@ -159,14 +141,14 @@ func TestAltSvcHoldsAPlacePerConnection(t *testing.T) {
 	addr := h3Origin(t, func(w http.ResponseWriter, _ *http.Request) {
 		w.WriteHeader(http.StatusNoContent)
 	})
-	quota, tcp := &seats{most: 1}, &fakeTransport{}
+	quota, tcp := &szhttptest.Quota{Most: 1}, &fakeTransport{}
 	tr := h3Over(addr, tcp, quota)
 
 	for range 20 {
 		require.NoError(t, get(tr, "https://origin.example.com/"))
-		require.Equal(t, int64(1), quota.held.Load())
+		require.Equal(t, int64(1), quota.Held())
 		tr.CloseIdleConnections()
-		require.Zero(t, quota.held.Load())
+		require.Zero(t, quota.Held())
 	}
 
 	assert.Zero(t, tcp.calls)
@@ -182,55 +164,55 @@ func TestAltSvcPastTheQuota(t *testing.T) {
 	addr := h3Origin(t, func(w http.ResponseWriter, _ *http.Request) {
 		w.WriteHeader(http.StatusNoContent)
 	})
-	quota, tcp := &seats{}, &fakeTransport{}
+	quota, tcp := &szhttptest.Quota{}, &fakeTransport{}
 	tr := h3Over(addr, tcp, quota)
 
 	require.NoError(t, get(tr, "https://origin.example.com/"))
 	assert.Equal(t, 1, tcp.calls)
 
-	quota.most = 1
+	quota.Most = 1
 	require.NoError(t, get(tr, "https://origin.example.com/"))
 	assert.Equal(t, 1, tcp.calls, "over HTTP/3")
 
 	tr.CloseIdleConnections()
-	assertFreed(t, quota)
+	quota.AssertFreed(t)
 }
 
 // TestAltSvcFailedDialHoldsNoPlace an upstream that does not answer QUIC.
 func TestAltSvcFailedDialHoldsNoPlace(t *testing.T) {
-	quota, tcp := &seats{most: 1}, &fakeTransport{}
+	quota, tcp := &szhttptest.Quota{Most: 1}, &fakeTransport{}
 	tr := h3Over(closedAddr(t), tcp, quota)
 
 	require.NoError(t, get(tr, "https://origin.example.com/"))
 
 	assert.Equal(t, 1, tcp.calls)
-	assert.Zero(t, quota.held.Load())
+	assert.Zero(t, quota.Held())
 }
 
 // TestPassthroughHoldsAPlacePerConnection a connection past the quota is
 // closed, and the place of one that ends serves the next.
 func TestPassthroughHoldsAPlacePerConnection(t *testing.T) {
 	backend, roots := tlsBackend(t)
-	quota := &seats{most: 1}
+	quota := &szhttptest.Quota{Most: 1}
 	lis := listenSNI(t, func(string) (Passthrough, bool) {
 		return Passthrough{
-			Addrs: []string{backend.Listener.Addr().String()},
-			Conns: quota,
+			Addrs:        []string{backend.Listener.Addr().String()},
+			UpstreamDial: szhttp.UpstreamDial{Conns: quota},
 		}, true
 	})
 	addr := lis.Addr().String()
 	open, err := tls.Dial("tcp", addr,
 		&tls.Config{ServerName: _backendName, RootCAs: roots})
 	require.NoError(t, err)
-	assert.Equal(t, int64(1), quota.held.Load())
+	assert.Equal(t, int64(1), quota.Held())
 
 	_, err = getOver(t, addr, _backendName, roots)
 	require.Error(t, err)
 
 	require.NoError(t, open.Close())
-	assertFreed(t, quota)
+	quota.AssertFreed(t)
 	code, err := getOver(t, addr, _backendName, roots)
 	require.NoError(t, err)
 	assert.Equal(t, http.StatusNoContent, code)
-	assertFreed(t, quota)
+	quota.AssertFreed(t)
 }

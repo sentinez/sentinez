@@ -33,7 +33,7 @@ import (
 	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
-	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory"
+	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/space"
 	"github.com/sentinez/sentinez/pkg/network"
 	"github.com/sentinez/sentinez/pkg/option"
 	"github.com/stretchr/testify/assert"
@@ -82,7 +82,7 @@ func serveEngine(t *testing.T, engine Engine, st *edgepb.Setting,
 	opts ...option.Option) string {
 	t.Helper()
 
-	chain, err := NewHandler(memory.NewLocal(engine.Reverse, st),
+	chain, err := NewHandler(space.NewLocal(engine.Reverse, st),
 		append([]option.Option{
 			option.WithSecretKey(
 				"ZW5naW5lLXRlc3Qtc2VjcmV0LWtleS0zMi1ieXRlcyE="),

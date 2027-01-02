@@ -29,7 +29,7 @@ func newTestRefusals(now *time.Time, lines *[]string) *refusals {
 	r.logf = func(format string, args ...any) {
 		*lines = append(*lines, fmt.Sprintf(format, args...))
 	}
-	r.lastLog.Store(now.UnixNano())
+	r.logged.Restart(*now)
 
 	return r
 }

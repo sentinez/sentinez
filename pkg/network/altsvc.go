@@ -52,9 +52,9 @@ var _ http.RoundTripper = (*AltSvcTransport)(nil)
 type AltSvcTransport struct {
 	tcp http.RoundTripper
 	h3  http.RoundTripper
-	// guard refuses the addresses HTTP/3 may not dial; tcp has its own
-	guard szhttp.UpstreamGuard
-	// places the ones the HTTP/3 connections hold; tcp has its own
+	// guard refuses the addresses HTTP/3 may not dial, and places are the
+	// ones its connections hold; tcp has its own
+	guard  szhttp.UpstreamGuard
 	places *quicPlaces
 
 	mu          sync.Mutex
@@ -201,17 +201,19 @@ func (t *AltSvcTransport) dialH3(
 	alt := t.altAddr
 	t.mu.Unlock()
 
-	resolved, err := net.ResolveUDPAddr("udp", altDialAddr(addr, alt))
-	if err != nil {
-		return nil, err
-	}
+	return t.places.dial(func() (*quic.Conn, error) {
+		resolved, err := net.ResolveUDPAddr("udp", altDialAddr(addr, alt))
+		if err != nil {
+			return nil, err
+		}
 
-	if err = t.guard.CheckAddr(resolved); err != nil {
-		return nil, err
-	}
+		if err = t.guard.CheckAddr(resolved); err != nil {
+			return nil, err
+		}
 
-	return t.places.dial(context.WithoutCancel(ctx), resolved.String(),
-		tlsConf, conf)
+		return quic.DialAddrEarly(context.WithoutCancel(ctx),
+			resolved.String(), tlsConf, conf)
+	})
 }
 
 // altDialAddr resolves an alt-authority such as ":8443" against the origin.

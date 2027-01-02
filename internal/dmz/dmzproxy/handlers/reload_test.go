@@ -28,7 +28,7 @@ import (
 	deliverypb "github.com/sentinez/sentinez/api/proto/sentinez/types/delivery/v1"
 	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
-	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory"
+	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/space"
 	"github.com/sentinez/sentinez/pkg/network/httpx/httpxtest"
 	"github.com/sentinez/sentinez/pkg/option"
 	"github.com/stretchr/testify/assert"
@@ -147,8 +147,8 @@ func TestReloadMixesNoTwoSettings(t *testing.T) {
 	const clients, reloads = 4, 200
 
 	origin := &versions{}
-	mem := memory.NewLocal(origin.AcceptReverse, versionSetting(t, 0))
-	chain, err := New(mem, option.WithSecretKey(_benchKey),
+	spaces := space.NewLocal(origin.AcceptReverse, versionSetting(t, 0))
+	chain, err := New(spaces, option.WithSecretKey(_benchKey),
 		option.WithLevel(szlog.LevelFatal))
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = chain.Close() })
@@ -160,7 +160,7 @@ func TestReloadMixesNoTwoSettings(t *testing.T) {
 
 	tr := startTraffic(chain, clients)
 	for _, st := range settings {
-		mem.LoadFile(st)
+		spaces.LoadFile(st)
 	}
 	tr.stop()
 

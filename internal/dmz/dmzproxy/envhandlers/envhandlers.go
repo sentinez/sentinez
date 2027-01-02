@@ -19,7 +19,7 @@ import (
 
 	"github.com/sentinez/common/szlog"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
-	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory"
+	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/space"
 	"github.com/sentinez/sentinez/pkg/mmdb"
 	"github.com/sentinez/sentinez/pkg/option"
 	"github.com/sentinez/sentinez/pkg/scale"
@@ -33,18 +33,18 @@ var _geoip = sync.OnceValues(func() (*mmdb.DB, error) {
 // Env holds what plugins provision themselves from: the options are
 // resolved once for the whole chain.
 type Env struct {
-	opts option.Options
-	mem  *memory.Memory
+	opts   option.Options
+	spaces *space.Registry
 }
 
-// NewEnv returns an Env serving mem; opts are resolved with option.New.
-func NewEnv(mem *memory.Memory, opts ...option.Option) *Env {
-	return &Env{opts: option.New(opts...), mem: mem}
+// NewEnv returns an Env serving spaces; opts are resolved with option.New.
+func NewEnv(spaces *space.Registry, opts ...option.Option) *Env {
+	return &Env{opts: option.New(opts...), spaces: spaces}
 }
 
-// Store returns the memory store the plugins read rules from.
-func (e *Env) Store() *memory.Memory {
-	return e.mem
+// Spaces returns the spaces the plugins serve the requests from.
+func (e *Env) Spaces() *space.Registry {
+	return e.spaces
 }
 
 // SecretKey returns the base64 encoded SZ_SECRET_KEY.
